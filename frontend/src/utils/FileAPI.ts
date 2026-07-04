@@ -1,5 +1,4 @@
 import { Method } from 'axios';
-import { url } from './Utils';
 import { ExtractParams, UploadParams } from '../types';
 import { apiCall } from '../services/CommonAPI';
 import { getEmbeddingProvider, getEmbeddingModel } from './EmbeddingConfigUtils';
@@ -12,7 +11,7 @@ export const uploadAPI = async (
   totalChunks: number,
   originalname: string
 ): Promise<any> => {
-  const urlUpload = `${url()}/upload`;
+  const urlUpload = '/upload';
   const method: Method = 'post';
   const additionalParams: UploadParams = { file, model, chunkNumber, totalChunks, originalname };
   const response = await apiCall(urlUpload, method, additionalParams);
@@ -38,9 +37,10 @@ export const extractAPI = async (
   gcs_project_id?: string,
   language?: string,
   access_token?: string,
-  additional_instructions?: string
+  additional_instructions?: string,
+  preset?: string
 ): Promise<any> => {
-  const urlExtract = `${url()}/extract`;
+  const urlExtract = '/extract';
   const method: Method = 'post';
   const embeddingProvider = getEmbeddingProvider();
   const embeddingModel = getEmbeddingModel();
@@ -60,6 +60,7 @@ export const extractAPI = async (
       chunks_to_combine,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };
@@ -77,6 +78,7 @@ export const extractAPI = async (
       language,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };
@@ -97,6 +99,7 @@ export const extractAPI = async (
       access_token,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };
@@ -113,6 +116,7 @@ export const extractAPI = async (
       chunks_to_combine,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };
@@ -129,6 +133,7 @@ export const extractAPI = async (
       chunks_to_combine,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };
@@ -144,6 +149,7 @@ export const extractAPI = async (
       chunks_to_combine,
       retry_condition,
       additional_instructions,
+      preset,
       embedding_provider: embeddingProvider,
       embedding_model: embeddingModel,
     };

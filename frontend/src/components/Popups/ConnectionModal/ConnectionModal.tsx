@@ -238,7 +238,7 @@ export default function ConnectionModal({
           setDatabase(configObject.NEO4J_DATABASE ?? 'neo4j');
           setPort(configObject.NEO4J_PORT ?? '7687');
         } else {
-          setMessage({ type: 'danger', content: 'Please drop a valid file' });
+          setMessage({ type: 'danger', content: '请拖放一个有效的文件' });
         }
       } catch (err: any) {
         console.log({ err });
@@ -420,11 +420,11 @@ export default function ConnectionModal({
           'aria-labelledby': 'form-dialog-title',
         }}
       >
-        <Dialog.Header htmlAttributes={{ id: 'form-dialog-title' }}>Connect to Neo4j</Dialog.Header>
+        <Dialog.Header htmlAttributes={{ id: 'form-dialog-title' }}>连接到 Neo4j</Dialog.Header>
         <Dialog.Content className='n-flex n-flex-col n-gap-token-4'>
           <Typography variant='body-medium' className='mb-4'>
             <TextLink type='external' href='https://console.neo4j.io/'>
-              Don't have a Neo4j instance? Start for free today
+              还没有 Neo4j 实例？立即免费开始使用
             </TextLink>
           </Typography>
           {connectionMessage?.type !== 'unknown' &&
@@ -459,7 +459,7 @@ export default function ConnectionModal({
                 maxSize: 500,
                 onDropRejected: (e) => {
                   if (e.length) {
-                    setMessage({ type: 'danger', content: 'Failed To Upload, File is larger than 500 bytes' });
+                    setMessage({ type: 'danger', content: '上传失败，文件大小超过 500 字节' });
                   }
                 },
               }}
@@ -467,7 +467,7 @@ export default function ConnectionModal({
           </div>
           <div className='n-flex n-flex-row n-flex-wrap'>
             <Select
-              label='Protocol'
+              label='协议'
               type='select'
               size='medium'
               isDisabled={false}
@@ -494,7 +494,7 @@ export default function ConnectionModal({
                 }}
                 value={URI}
                 isDisabled={false}
-                label='URI'
+                label='URI 地址'
                 isFluid={true}
                 onChange={(e) => setURI(e.target.value)}
               />
@@ -511,7 +511,7 @@ export default function ConnectionModal({
               }}
               value={database}
               isDisabled={false}
-              label='Database'
+              label='数据库'
               isFluid={true}
               isRequired={true}
               onChange={(e) => setDatabase(e.target.value)}
@@ -529,7 +529,7 @@ export default function ConnectionModal({
                   }}
                   value={username}
                   isDisabled={false}
-                  label='Username'
+                  label='用户名'
                   isFluid={true}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -547,7 +547,7 @@ export default function ConnectionModal({
                   }}
                   value={password}
                   isDisabled={false}
-                  label='Password'
+                  label='密码'
                   isFluid={true}
                   onChange={(e) => setPassword(e.target.value)}
                 />

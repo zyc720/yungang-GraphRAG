@@ -167,6 +167,7 @@ google-cloud-cli-469.0.0-linux-x86_64.tar.gz
 /backend/src/merged_files
 /backend/src/chunks
 /backend/merged_files
+/backend/local_files
 /backend/chunks
 google-cloud-cli-linux-x86_64.tar.gz
 .vennv
@@ -176,3 +177,60 @@ startupbackend.sh
 startupfrontend.sh
 /backend/local_model
 /crab
+
+# Yungang prototype: keep private data and generated artifacts out of git
+.env.*
+!.env.example
+!.env.yungang.example
+!example.env
+backend/.env
+frontend/.env
+
+# Source research data and media
+*.pdf
+*.PDF
+*.xls
+*.xlsx
+*.xlsm
+*.csv
+*.tsv
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.webp
+*.heic
+*.raw
+
+# Keep existing checked-in docs assets trackable
+!docs/project architecture.png
+
+# Uploads, extracted chunks, temporary datasets
+uploads/
+uploaded_files/
+data/raw/
+data/private/
+data/uploads/
+data/tmp/
+tmp/
+temp/
+backend/uploads/
+backend/uploaded_files/
+backend/data/raw/
+backend/data/private/
+frontend/uploads/
+
+# Model and embedding caches
+models/
+model_cache/
+embedding_cache/
+embeddings/
+vector_store/
+vectorstores/
+.cache/huggingface/
+.cache/torch/
+backend/model_cache/
+backend/embedding_cache/
+backend/embeddings/
+backend/vector_store/

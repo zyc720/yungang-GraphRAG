@@ -19,10 +19,9 @@ const ExpiredFilesAlert: FC<LargefilesProps> = ({ Files, handleToggle, checked }
           alt='alert icon'
         />
         <div className='flex flex-col'>
-          <Typography variant='h3'>Document Expiration Notice</Typography>
+          <Typography variant='h3'>文档过期通知</Typography>
           <Typography variant='body-medium'>
-            One or more of your selected documents are expired as per the expiration policy we are storing documents for
-            only {EXPIRATION_DAYS} days . Please delete and reupload the documents.
+            您选择的一个或多个文档已根据过期政策失效，我们仅保存文档 {EXPIRATION_DAYS} 天。请删除并重新上传这些文档。
           </Typography>
           <List className='max-h-80 overflow-y-auto'>
             {Files.map((f) => {

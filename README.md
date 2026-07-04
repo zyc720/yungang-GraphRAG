@@ -286,7 +286,7 @@ gcloud run deploy dev-backend \
 | VITE_SKIP_AUTH         | Optional           | true          | Flag to skip authentication                                                                      |
 | VITE_CHUNK_OVERLAP     | Optional           | 20            | Variable to configure chunk overlap                                                              |
 | VITE_TOKENS_PER_CHUNK  | Optional           | 100           | Variable to configure tokens count per chunk. This gives flexibility for users who may require different chunk sizes for various tokenization tasks |
-| VITE_CHUNK_TO_COMBINE  | Optional           | 1             | Variable to configure number of chunks to combine for parallel processing                        |
+| VITE_CHUNK_TO_COMBINE  | Optional           | 1             | Variable to configure number of chunks to combine for extraction                        |
 
 ### Example Environment Files
 

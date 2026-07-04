@@ -32,7 +32,7 @@ const DropdownComponent: React.FC<ReusableDropdownProps> = ({
             type='select'
             label={
               <div className='w-max! flex! gap-1 items-center'>
-                <span>LLM Model for Processing & Chat</span>
+                <span>处理与对话的 LLM 模型</span>
               </div>
             }
             selectProps={{
@@ -49,7 +49,7 @@ const DropdownComponent: React.FC<ReusableDropdownProps> = ({
                       <Tooltip.Trigger>
                         <span className='text-nowrap'>{label}</span>
                       </Tooltip.Trigger>
-                      <Tooltip.Content>Available In Development Version</Tooltip.Content>
+                      <Tooltip.Content>开发版本中可用</Tooltip.Content>
                     </Tooltip>
                   ) : modelTooltip ? (
                     <Tooltip type='simple' placement={isLargeDesktop ? 'left' : 'right'}>
@@ -65,7 +65,7 @@ const DropdownComponent: React.FC<ReusableDropdownProps> = ({
                   isDisabled: !isModelSupported,
                 };
               }),
-              placeholder: placeholder || 'Select an option',
+              placeholder: placeholder || '选择一个选项',
               defaultValue: defaultValue
                 ? { label: capitalizeWithUnderscore(defaultValue), value: defaultValue }
                 : undefined,

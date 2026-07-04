@@ -1,4 +1,5 @@
 import logging
+import httpx
 from langchain_core.documents import Document
 from langchain_openai import ChatOpenAI, AzureChatOpenAI
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -128,14 +129,19 @@ def get_llm(model: str):
             callback_handler = None
         
         else: 
-            model_name, api_endpoint, api_key = env_value.split(",")
-            llm = ChatOpenAI(
-                api_key=api_key,
-                base_url=api_endpoint,
-                model=model_name,
-                temperature=0,
-                callbacks=callback_manager,
-            )
+            model_name, api_endpoint, api_key, *options = [part.strip() for part in env_value.split(",")]
+            chat_openai_kwargs = {
+                "api_key": api_key,
+                "base_url": api_endpoint,
+                "model": model_name,
+                "temperature": 0,
+                "callbacks": callback_manager,
+            }
+            if any(option.lower() in {"verify=false", "ssl_verify=false", "insecure_ssl=true"} for option in options):
+                logging.warning("SSL verification is disabled for OpenAI-compatible model '%s'.", model)
+                chat_openai_kwargs["http_client"] = httpx.Client(verify=False)
+                chat_openai_kwargs["http_async_client"] = httpx.AsyncClient(verify=False)
+            llm = ChatOpenAI(**chat_openai_kwargs)
     except Exception as e:
         err = f"Error while creating LLM '{model}': {str(e)}"
         logging.error(err)
@@ -153,11 +159,21 @@ def get_llm_model_name(llm):
     logging.info("Could not determine model name; defaulting to empty string")
     return ""
 
+DEFAULT_CHUNKS_TO_COMBINE = 1
+
+
+def normalize_chunks_to_combine(chunks_to_combine):
+    # Outline-based chunks already carry complete local context, so each LLM
+    # extraction should receive exactly one chunk.
+    return DEFAULT_CHUNKS_TO_COMBINE
+
+
 def get_combined_chunks(chunkId_chunkDoc_list, chunks_to_combine):
+    chunks_to_combine = normalize_chunks_to_combine(chunks_to_combine)
     combined_chunk_document_list = []
     combined_chunks_page_content = [
-        "".join(
-            document["chunk_doc"].page_content
+        "\n\n".join(
+            document["chunk_doc"].page_content.strip()
             for document in chunkId_chunkDoc_list[i : i + chunks_to_combine]
         )
         for i in range(0, len(chunkId_chunkDoc_list), chunks_to_combine)
@@ -200,12 +216,22 @@ async def get_graph_document_list(
     try:
         if "diffbot_api_key" in dir(llm):
             llm_transformer = llm
+            process_documents_individually = False
         else:
-            try:
-                llm.with_structured_output(_Graph)
-                supports_structured_output = True
-            except Exception:
+            process_documents_individually = False
+            # DeepSeek and some providers don't support response_format;
+            # fall back to tool_usage mode.
+            llm_model_name = get_llm_model_name(llm) if hasattr(llm, 'model_name') else ""
+            llm_base_url = getattr(llm, 'openai_api_base', '') or ''
+            if 'deepseek' in (llm_model_name + llm_base_url).lower():
+                logging.info("Detected DeepSeek API; forcing tool_usage mode (structured output not supported)")
                 supports_structured_output = False
+            else:
+                try:
+                    llm.with_structured_output(_Graph)
+                    supports_structured_output = True
+                except Exception:
+                    supports_structured_output = False
             if supports_structured_output and not isinstance(llm, ChatGroq):
                 logging.info("LLM supports structured output; including descriptions in graph")
                 node_properties = ["description"]
@@ -216,6 +242,7 @@ async def get_graph_document_list(
                 node_properties = False
                 relationship_properties = False
                 ignore_tool_usage = True
+                process_documents_individually = True
             
             llm_transformer = LLMGraphTransformer(
                 llm=llm,
@@ -223,6 +250,7 @@ async def get_graph_document_list(
                 relationship_properties=relationship_properties,
                 allowed_nodes=allowedNodes,
                 allowed_relationships=allowedRelationship,
+                strict_mode=True,
                 ignore_tool_usage=ignore_tool_usage,
                 additional_instructions=ADDITIONAL_INSTRUCTIONS+ (additional_instructions if additional_instructions else "")
             )
@@ -230,7 +258,27 @@ async def get_graph_document_list(
         if isinstance(llm,DiffbotGraphTransformer):
             graph_document_list = llm_transformer.convert_to_graph_documents(combined_chunk_document_list)
         else:
-            graph_document_list = await llm_transformer.aconvert_to_graph_documents(combined_chunk_document_list)
+            try:
+                graph_document_list = await llm_transformer.aconvert_to_graph_documents(combined_chunk_document_list)
+            except Exception as batch_err:
+                if not process_documents_individually:
+                    raise batch_err
+                logging.warning(
+                    "Batch graph extraction failed; retrying chunk groups individually: %s",
+                    batch_err,
+                )
+                for index, document in enumerate(combined_chunk_document_list, start=1):
+                    try:
+                        graph_document_list.extend(await llm_transformer.aconvert_to_graph_documents([document]))
+                    except Exception as chunk_err:
+                        chunk_ids = document.metadata.get("combined_chunk_ids", [])
+                        logging.warning(
+                            "Skipping graph extraction for chunk group %s/%s, chunk_ids=%s: %s",
+                            index,
+                            len(combined_chunk_document_list),
+                            chunk_ids,
+                            chunk_err,
+                        )
     except Exception as e:
        logging.error(f"Error in graph transformation: {e}", exc_info=True)
        raise LLMGraphBuilderException(f"Graph transformation failed: {str(e)}")
@@ -249,8 +297,14 @@ async def get_graph_from_llm(model, chunkId_chunkDoc_list, allowedNodes, allowed
        llm, model_name,callback_handler = get_llm(model)
        logging.info(f"Using model: {model_name}")
     
+       chunks_to_combine = normalize_chunks_to_combine(chunks_to_combine)
        combined_chunk_document_list = get_combined_chunks(chunkId_chunkDoc_list, chunks_to_combine)
-       logging.info(f"Combined {len(combined_chunk_document_list)} chunks")
+       logging.info(
+           "Combined %s source chunks into %s LLM documents with chunks_to_combine=%s",
+           len(chunkId_chunkDoc_list),
+           len(combined_chunk_document_list),
+           chunks_to_combine,
+       )
     
        if allowedNodes:
            allowed_nodes = [node.strip() for node in allowedNodes.split(',') if node.strip()]
@@ -261,16 +315,17 @@ async def get_graph_from_llm(model, chunkId_chunkDoc_list, allowedNodes, allowed
        allowed_relationships = []
        if allowedRelationship:
            items = [item.strip() for item in allowedRelationship.split(',') if item.strip()]
-           if len(items) % 3 != 0:
-               raise LLMGraphBuilderException("allowedRelationship must be a multiple of 3 (source, relationship, target)")
-           for i in range(0, len(items), 3):
-               source, relation, target = items[i:i + 3]
-               if source not in allowed_nodes or target not in allowed_nodes:
-                   raise LLMGraphBuilderException(
-                       f"Invalid relationship ({source}, {relation}, {target}): "
-                       f"source or target not in allowedNodes"
-                   )
-               allowed_relationships.append((source, relation, target))
+           is_tuple_schema = (
+               bool(allowed_nodes)
+               and len(items) % 3 == 0
+               and all(items[i] in allowed_nodes and items[i + 2] in allowed_nodes for i in range(0, len(items), 3))
+           )
+           if is_tuple_schema:
+               for i in range(0, len(items), 3):
+                   source, relation, target = items[i:i + 3]
+                   allowed_relationships.append((source, relation, target))
+           else:
+               allowed_relationships = items
            logging.info(f"Allowed relationships: {allowed_relationships}")
        else:
            logging.info("No allowed relationships provided")
@@ -292,7 +347,7 @@ async def get_graph_from_llm(model, chunkId_chunkDoc_list, allowedNodes, allowed
 def sanitize_additional_instruction(instruction: str) -> str:
    """
    Sanitizes additional instruction by:
-   - Replacing curly braces `{}` with `[]` to prevent variable interpretation.
+   - Preserving JSON braces so extraction prompts can include parser-compatible examples.
    - Removing potential injection patterns like `os.getenv()`, `eval()`, `exec()`.
    - Stripping problematic special characters.
    - Normalizing whitespace.
@@ -302,7 +357,6 @@ def sanitize_additional_instruction(instruction: str) -> str:
        str: Sanitized instruction safe for LLM processing.
    """
    logging.info("Sanitizing additional instructions")
-   instruction = instruction.replace("{", "[").replace("}", "]")  # Convert `{}` to `[]` for safety
    # Step 2: Block dangerous function calls
    injection_patterns = [r"os\.getenv\(", r"eval\(", r"exec\(", r"subprocess\.", r"import os", r"import subprocess"]
    for pattern in injection_patterns:

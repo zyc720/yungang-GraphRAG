@@ -24,6 +24,7 @@ import GCSButton from '../DataSources/GCS/GCSButton';
 import S3Component from '../DataSources/AWS/S3Bucket';
 import WebButton from '../DataSources/Web/WebButton';
 import DropZoneForSmallLayouts from '../DataSources/Local/DropZoneForSmallLayouts';
+import ProjectFilesButton from '../DataSources/Local/ProjectFilesButton';
 import { useCredentials } from '../../context/UserCredentials';
 import TooltipWrapper from '../UI/TipWrapper';
 
@@ -86,12 +87,22 @@ const SideNav: React.FC<SideNavProps> = ({
           <SideNavigation.Item
             key='local'
             icon={
-              <TooltipWrapper tooltip='Local Files' placement='right'>
+              <TooltipWrapper tooltip='本地文件' placement='right'>
                 <DropZoneForSmallLayouts />
               </TooltipWrapper>
             }
           />
         </SpotlightTarget>
+      );
+      dataSourceItems.push(
+        <SideNavigation.Item
+          key='project-files'
+          icon={
+            <TooltipWrapper tooltip='项目文件' placement='right'>
+              <ProjectFilesButton isLargeDesktop={false} isDisabled={!connectionStatus} />
+            </TooltipWrapper>
+          }
+        />
       );
 
       if (APP_SOURCES.includes('gcs') && position === 'left') {
@@ -99,7 +110,7 @@ const SideNav: React.FC<SideNavProps> = ({
           <SideNavigation.Item
             key='gcs'
             icon={
-              <TooltipWrapper tooltip='GCS Files' placement='right'>
+              <TooltipWrapper tooltip='GCS 文件' placement='right'>
                 <GCSButton isLargeDesktop={false} openModal={toggleGCSModal} isDisabled={!connectionStatus}></GCSButton>
               </TooltipWrapper>
             }
@@ -112,7 +123,7 @@ const SideNav: React.FC<SideNavProps> = ({
           <SideNavigation.Item
             key='s3'
             icon={
-              <TooltipWrapper tooltip='S3 Files' placement='right'>
+              <TooltipWrapper tooltip='S3 文件' placement='right'>
                 <S3Component
                   isLargeDesktop={false}
                   openModal={toggles3Modal}
@@ -129,7 +140,7 @@ const SideNav: React.FC<SideNavProps> = ({
           <SideNavigation.Item
             key='web'
             icon={
-              <TooltipWrapper tooltip='Web Sources' placement='right'>
+              <TooltipWrapper tooltip='网络来源' placement='right'>
                 <WebButton
                   isLargeDesktop={false}
                   openModal={toggleGenericModal}
@@ -229,7 +240,7 @@ const SideNav: React.FC<SideNavProps> = ({
                         <ArrowDownTrayIconOutline className='n-size-token-7' />
                       </Tooltip.Trigger>
                       <Tooltip.Content>
-                        Download Conversation
+                        下载对话
                         <TextLink ref={downloadLinkRef} className='hidden!'>
                           ""
                         </TextLink>
@@ -250,8 +261,8 @@ const SideNav: React.FC<SideNavProps> = ({
                         size='small'
                         placement='left'
                         clean
-                        label='Chat mode'
-                        text='Chat mode'
+                        label='聊天模式'
+                        text='聊天模式'
                       >
                         <RiChatSettingsLine className='n-size-token-7' />
                       </IconButtonWithToolTip>

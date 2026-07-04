@@ -25,6 +25,7 @@ class SourceScanExtractParams(BaseModel):
     additional_instructions: Optional[str] = Field(None, description="Additional instructions")
     embedding_provider: Optional[str] = Field(None, description="Embedding provider")
     embedding_model: Optional[str] = Field(None, description="Embedding model")
+    preset: Optional[str] = Field("default", description="Graph extraction preset")
 
 def get_source_scan_extract_params(
     source_url: Optional[str] = Form(None),
@@ -49,6 +50,7 @@ def get_source_scan_extract_params(
     additional_instructions: Optional[str] = Form(None),
     embedding_provider: Optional[str] = Form(None),
     embedding_model: Optional[str] = Form(None),
+    preset: Optional[str] = Form("default"),
 ) -> SourceScanExtractParams:
     return SourceScanExtractParams(
         source_url=source_url,
@@ -72,5 +74,6 @@ def get_source_scan_extract_params(
         retry_condition=retry_condition,
         additional_instructions=additional_instructions,
         embedding_provider=embedding_provider,
-        embedding_model=embedding_model
+        embedding_model=embedding_model,
+        preset=preset,
     )

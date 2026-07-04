@@ -1,6 +1,7 @@
 import React, { useMemo, Suspense, lazy } from 'react';
 import { Drawer, Flex, StatusIndicator, Typography, useMediaQuery } from '@neo4j-ndl/react';
 import DropZone from '../DataSources/Local/DropZone';
+import ProjectFilesButton from '../DataSources/Local/ProjectFilesButton';
 import S3Component from '../DataSources/AWS/S3Bucket';
 import GCSButton from '../DataSources/GCS/GCSButton';
 import CustomAlert from '../UI/Alert';
@@ -70,7 +71,7 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
                   <div className='mx-6 flex! items-center justify-between pb-6'>
                     <Typography variant='body-medium' className='flex items-center gap-1'>
                       <StatusIndicator type={isBackendConnected ? 'success' : 'danger'} />
-                      <span>Backend connection status</span>
+                      <span>后端连接状态</span>
                     </Typography>
                   </div>
                 )}
@@ -78,7 +79,7 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
                   <div className='mx-6 flex items-center justify-between pb-6'>
                     <Typography variant='body-medium' className='flex items-center gap-1'>
                       <StatusIndicator type={connectionStatus ? 'success' : 'danger'} />
-                      <span>Connect to Neo4j to upload documents</span>
+                      <span>连接到 Neo4j 以上传文档</span>
                     </Typography>
                   </div>
                 )}
@@ -88,6 +89,7 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
                       {APP_SOURCES.includes('local') && (
                         <div className='px-6 outline-dashed outline-2 outline-offset-2 outline-gray-100 mt-3 imageBg'>
                           <DropZone />
+                          <ProjectFilesButton isDisabled={!connectionStatus} />
                         </div>
                       )}
                       {APP_SOURCES.some((source) => ['youtube', 'wiki', 'web'].includes(source)) && (
@@ -138,8 +140,8 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
               <StatusIndicator type={'danger'} />
               <span className='text-center mx-1'>
                 {filesData.length === 0
-                  ? `It seems like you haven't ingested any data yet. Please log in to the main application.`
-                  : 'You must be logged in to process this data. Please log in to the main application'}
+                  ? '您似乎尚未导入任何数据。请登录主应用程序。'
+                  : '您必须登录才能处理这些数据。请登录主应用程序。'}
               </span>
             </Typography>
             <div className={`h-full cursor-pointer`} onClick={() => loginWithRedirect()}>
@@ -148,6 +150,7 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
                   {APP_SOURCES.includes('local') && (
                     <div className='px-6 outline-dashed outline-2 outline-offset-2 outline-gray-100 mt-3 imageBg'>
                       <DropZone />
+                      <ProjectFilesButton isDisabled={!connectionStatus} />
                     </div>
                   )}
                   {APP_SOURCES.some((source) => ['youtube', 'wiki', 'web'].includes(source)) && (

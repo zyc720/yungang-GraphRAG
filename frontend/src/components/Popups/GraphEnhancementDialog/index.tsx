@@ -128,13 +128,11 @@ export default function GraphEnhancementDialog({
               alt='graph-enhancement-options-logo'
             />
             <div className='flex flex-col'>
-              <Typography variant={isTablet ? 'h5' : 'h2'}>Graph Settings</Typography>
+              <Typography variant={isTablet ? 'h5' : 'h2'}>图谱设置</Typography>
               <Typography variant={isTablet ? 'subheading-small' : 'subheading-medium'} className='mb-2'>
                 {isTablet
-                  ? `This set of tools will help you enhance the quality of your Knowledge Graph`
-                  : `This set of tools will help you enhance the quality of your Knowledge Graph by removing possible
-                duplicated entities, disconnected nodes and set a Graph Schema for improving the quality of the entity
-                extraction process`}
+                  ? '这套工具将帮助您提升知识图谱的质量'
+                  : '这套工具将帮助您提升知识图谱的质量，包括移除可能的重复实体、断开连接的节点，以及设置图谱模式以提高实体提取质量'}
               </Typography>
               <Flex className='pt-2'>
                 <Tabs fill='underline' onChange={setactiveTab} size={isTablet ? 'small' : 'large'} value={activeTab}>
@@ -144,39 +142,39 @@ export default function GraphEnhancementDialog({
                       'aria-label': 'Entity Extraction Settings',
                     }}
                   >
-                    Entity Extraction Settings
+                    实体提取设置
                   </Tabs.Tab>
                   <Tabs.Tab
                     tabId={1}
                     htmlAttributes={{
-                      'aria-label': 'Processing Configuration',
+                      'aria-label': '处理配置',
                     }}
                   >
-                    Processing Configuration
+                    处理配置
                   </Tabs.Tab>
                   <Tabs.Tab
                     tabId={2}
                     htmlAttributes={{
-                      'aria-label': 'Disconnected Nodes',
+                      'aria-label': '断开连接的节点',
                     }}
                   >
-                    Disconnected Nodes
+                    断开连接的节点
                   </Tabs.Tab>
                   <Tabs.Tab
                     tabId={3}
                     htmlAttributes={{
-                      'aria-label': 'Duplication Nodes',
+                      'aria-label': '重复节点',
                     }}
                   >
-                    De-Duplication Of Nodes
+                    节点去重
                   </Tabs.Tab>
                   <Tabs.Tab
                     tabId={4}
                     htmlAttributes={{
-                      'aria-label': 'Post Processing Jobs',
+                      'aria-label': '后处理任务',
                     }}
                   >
-                    Post Processing Jobs
+                    后处理任务
                   </Tabs.Tab>
                 </Tabs>
               </Flex>

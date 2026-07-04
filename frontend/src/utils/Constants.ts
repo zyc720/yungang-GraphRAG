@@ -39,20 +39,20 @@ export const chatModeLables = {
   fulltext: 'fulltext',
   'graph+vector+fulltext': 'graph_vector_fulltext',
   'entity search+vector': 'entity_vector',
-  unavailableChatMode: 'Chat mode is unavailable when files are selected',
-  selected: 'Selected',
+  unavailableChatMode: '选择文件时聊天模式不可用',
+  selected: '已选择',
   'global search+vector+fulltext': 'global_vector',
 };
 export const chatModeReadableLables: Record<string, string> = {
-  vector: 'vector',
-  graph: 'graph',
-  graph_vector: 'graph+vector',
-  fulltext: 'fulltext',
-  graph_vector_fulltext: 'graph+vector+fulltext',
-  entity_vector: 'entity search+vector',
-  unavailableChatMode: 'Chat mode is unavailable when files are selected',
-  selected: 'Selected',
-  global_vector: 'global search+vector+fulltext',
+  vector: '向量',
+  graph: '图谱',
+  graph_vector: '图谱+向量',
+  fulltext: '全文',
+  graph_vector_fulltext: '图谱+向量+全文',
+  entity_vector: '实体搜索+向量',
+  unavailableChatMode: '选择文件时聊天模式不可用',
+  selected: '已选择',
+  global_vector: '全局搜索+向量+全文',
 };
 export const chatModes = import.meta.env?.VITE_CHAT_MODES?.trim()
   ? import.meta.env.VITE_CHAT_MODES?.split(',').map((mode: string) => ({
@@ -62,32 +62,31 @@ export const chatModes = import.meta.env?.VITE_CHAT_MODES?.trim()
   : [
       {
         mode: chatModeLables.vector,
-        description: 'Performs semantic similarity search on text chunks using vector indexing.',
+        description: '使用向量索引对文本块进行语义相似性搜索。',
       },
       {
         mode: chatModeLables.graph,
-        description: 'Translates text to Cypher queries for precise data retrieval from a graph database.',
+        description: '将文本转换为 Cypher 查询，从图数据库中精确检索数据。',
       },
       {
         mode: chatModeLables['graph+vector'],
-        description: 'Combines vector indexing and graph connections for contextually enhanced semantic search.',
+        description: '结合向量索引和图连接，进行上下文增强的语义搜索。',
       },
       {
         mode: chatModeLables.fulltext,
-        description: 'Conducts fast, keyword-based search using full-text indexing on text chunks.',
+        description: '使用全文索引对文本块进行快速关键词搜索。',
       },
       {
         mode: chatModeLables['graph+vector+fulltext'],
-        description: 'Integrates vector, graph, and full-text indexing for comprehensive search results.',
+        description: '整合向量、图谱和全文索引，提供全面的搜索结果。',
       },
       {
         mode: chatModeLables['entity search+vector'],
-        description: 'Uses vector indexing on entity nodes for highly relevant entity-based search.',
+        description: '使用向量索引对实体节点进行高度相关的实体搜索。',
       },
       {
         mode: chatModeLables['global search+vector+fulltext'],
-        description:
-          'Use vector and full-text indexing on community nodes to provide accurate, context-aware answers globally.',
+        description: '使用向量和全文索引对社区节点进行准确、上下文感知的全局搜索。',
       },
     ];
 
@@ -101,7 +100,7 @@ export const chunksToCombine = import.meta.env.VITE_CHUNK_TO_COMBINE
   : 1;
 export const defaultTokenChunkSizeOptions = [50, 100, 200, 400, 1000];
 export const defaultChunkOverlapOptions = [10, 20, 30, 40, 50];
-export const defaultChunksToCombineOptions = [1, 2, 3, 4, 5, 6];
+export const defaultChunksToCombineOptions = [1];
 
 export interface EmbeddingModelOption {
   provider: string;
@@ -184,99 +183,89 @@ export const largeFileSize = import.meta.env.VITE_LARGE_FILE_SIZE
   : 5 * 1024 * 1024;
 
 export const tooltips = {
-  generateGraph: 'Generate graph from selected files',
-  deleteFile: 'Select one or more files to delete',
-  showGraph: 'Preview generated graph.',
-  bloomGraph: 'Visualize the graph in Bloom',
-  deleteSelectedFiles: 'File/Files to be deleted',
-  previewGraphSelectedFiles: 'File/Files to Preview Graph',
-  documentation: 'Documentation',
-  github: 'GitHub Issues',
-  theme: 'Light / Dark mode',
-  settings: 'Entity Graph Extraction Settings',
-  chat: 'Start a chat',
-  sources: 'Upload files',
-  deleteChat: 'Delete',
-  maximise: 'Maximise',
-  copy: 'Copy to Clipboard',
-  copied: 'Copied',
-  stopSpeaking: 'Stop Speaking',
-  textTospeech: 'Text to Speech',
-  createSchema: 'Define schema from text',
-  useExistingSchema: 'Fetch schema from database',
-  clearChat: 'Clear Chat History',
-  continue: 'Continue',
-  clearGraphSettings: 'Clear configured Graph Schema',
-  applySettings: 'Apply Graph Schema',
-  openChatPopout: 'Chat',
-  downloadChat: 'Download Conversation',
-  visualizeGraph: 'Visualize Graph Schema',
-  additionalInstructions: 'Analyze instructions for schema',
-  predinedSchema: 'Predefined Schema',
-  dataImporterJson: 'Data Importer JSON',
+  generateGraph: '从选中的文件生成图谱',
+  deleteFile: '选择一个或多个文件以删除',
+  showGraph: '预览生成的图谱',
+  bloomGraph: '在 Bloom 中可视化图谱',
+  deleteSelectedFiles: '要删除的文件',
+  previewGraphSelectedFiles: '要预览图谱的文件',
+  documentation: '文档',
+  github: 'GitHub 问题反馈',
+  theme: '浅色/深色模式',
+  settings: '实体图谱提取设置',
+  chat: '开始对话',
+  sources: '上传文件',
+  deleteChat: '删除',
+  maximise: '最大化',
+  copy: '复制到剪贴板',
+  copied: '已复制',
+  stopSpeaking: '停止朗读',
+  textTospeech: '文本转语音',
+  createSchema: '从文本定义模式',
+  useExistingSchema: '从数据库获取模式',
+  clearChat: '清空对话历史',
+  continue: '继续',
+  clearGraphSettings: '清除已配置的图谱模式',
+  applySettings: '应用图谱模式',
+  openChatPopout: '聊天',
+  downloadChat: '下载对话',
+  visualizeGraph: '可视化图谱模式',
+  additionalInstructions: '分析模式提取指令',
+  predinedSchema: '预定义模式',
+  dataImporterJson: '数据导入器 JSON',
 };
 export const PRODMODELS = ['gemini_3.5_flash', 'openai_gpt_5.4_mini', 'diffbot', 'anthropic_claude_4.5_haiku'];
 export const modelTooltipMap: Record<string, string> = {
   'gemini_3.5_flash': 'gemini-3.5-flash',
 };
 export const buttonCaptions = {
-  exploreGraphWithBloom: 'Explore Graph',
-  showPreviewGraph: 'Preview Graph',
-  deleteFiles: 'Delete Files',
-  generateGraph: 'Generate Graph',
-  dropzoneSpan: 'Documents, Images, Unstructured text',
+  exploreGraphWithBloom: '查看图谱',
+  showPreviewGraph: '预览图谱',
+  deleteFiles: '删除文件',
+  generateGraph: '生成图谱',
+  dropzoneSpan: '文档、图片、非结构化文本',
   youtube: 'Youtube',
   gcs: 'GCS',
   amazon: 'Amazon S3',
-  noLables: 'No Labels Found in the Database',
-  dropYourCreds: 'Drop your neo4j credentials file here',
-  analyze: 'Analyze text to extract graph schema',
-  connect: 'Connect',
-  disconnect: 'Disconnect',
-  submit: 'Submit',
-  connectToNeo4j: 'Connect to Neo4j',
-  cancel: 'Cancel',
-  details: 'Details',
-  continueSettings: 'Continue',
-  clearSettings: 'Clear Schema',
-  ask: 'Ask',
-  applyGraphSchema: 'Apply',
-  provideAdditionalInstructions: 'Provide Processing Configuration for Entity Extractions',
-  analyzeInstructions: 'Analyze Instructions',
-  helpInstructions: 'Provide specific instructions for entity extraction, such as focusing on the key topics.',
-  importDropzoneSpan: 'JSON Documents',
+  noLables: '数据库中未找到标签',
+  dropYourCreds: '将 Neo4j 凭证文件拖放到此处',
+  analyze: '分析文本以提取图谱模式',
+  connect: '连接',
+  disconnect: '断开连接',
+  submit: '提交',
+  connectToNeo4j: '连接到 Neo4j',
+  cancel: '取消',
+  details: '详情',
+  continueSettings: '继续',
+  clearSettings: '清除模式',
+  ask: '提问',
+  applyGraphSchema: '应用',
+  provideAdditionalInstructions: '为实体提取提供处理配置',
+  analyzeInstructions: '分析指令',
+  helpInstructions: '提供具体的实体提取指令，例如聚焦关键主题。',
+  importDropzoneSpan: 'JSON 文档',
 };
 
 export const POST_PROCESSING_JOBS: { title: string; description: string }[] = [
   {
     title: 'materialize_text_chunk_similarities',
-    description: `This option refines the connections between different pieces of information (chunks) within your
-                knowledge graph. By leveraging a k-nearest neighbor algorithm with a similarity threshold (KNN_MIN_SCORE
-                of 0.8), this process identifies and links chunks with high semantic similarity. This results in a more
-                interconnected and insightful knowledge representation, enabling more accurate and relevant search
-                results.`,
+    description: `此选项优化知识图谱中不同信息片段（文本块）之间的连接。通过利用 k-近邻算法和相似度阈值（KNN_MIN_SCORE 为 0.8），该流程识别并链接具有高度语义相似性的文本块，从而实现更互联、更具洞察力的知识表示，提供更准确和相关的搜索结果。`,
   },
   {
     title: 'enable_hybrid_search_and_fulltext_search_in_bloom',
-    description: `This option optimizes search capabilities within your knowledge graph. It rebuilds the full-text index
-                on database labels, ensuring faster and more efficient retrieval of information. This is particularly
-                beneficial for large knowledge graphs, as it significantly speeds up keyword-based searches and improves
-                overall query performance.`,
+    description: `此选项优化知识图谱中的搜索能力。它会在数据库标签上重建全文索引，确保更快、更高效地检索信息。这对于大型知识图谱特别有益，因为它能显著加快基于关键词的搜索并提升整体查询性能。`,
   },
   {
     title: 'materialize_entity_similarities',
-    description: `Enhances entity analysis by generating numerical representations (embeddings) that capture their
-                semantic meaning. This facilitates tasks like clustering similar entities, identifying duplicates, and
-                performing similarity-based searches.`,
+    description: `通过生成捕捉语义含义的数值表示（嵌入向量）来增强实体分析。这有助于聚类相似实体、识别重复项以及执行基于相似性的搜索等任务。`,
   },
   {
     title: 'enable_communities',
-    description: 'Enable community creation across entities to use GraphRAG capabilities both local and global search.',
+    description: '在实体之间启用社区创建，以使用 GraphRAG 功能进行本地和全局搜索。',
   },
   {
     title: 'graph_schema_consolidation',
-    description:
-      'This option uses the LLM for large graph schemas to consolidate many node labels and relationship types into fewer, more relevant ones and apply it to the extracted and existing graph',
+    description: '此选项使用 LLM 对大型图谱模式进行整合，将大量节点标签和关系类型合并为更少、更相关的类别，并将其应用于已提取和现有的图谱。',
   },
 ];
 export const RETRY_OPIONS = [
@@ -346,9 +335,9 @@ export const queryMap: {
 
 // export const graphQuery: string = queryMap.DocChunkEntities;
 export const graphView: OptionType[] = [
-  { label: 'Lexical Graph', value: queryMap.DocChunks },
-  { label: 'Entity Graph', value: queryMap.Entities },
-  { label: 'Knowledge Graph', value: queryMap.DocChunkEntities },
+  { label: '词汇图谱', value: queryMap.DocChunks },
+  { label: '实体图谱', value: queryMap.Entities },
+  { label: '知识图谱', value: queryMap.DocChunkEntities },
 ];
 
 export const intitalGraphType = (isGDSActive: boolean): GraphType[] => {
@@ -360,34 +349,34 @@ export const intitalGraphType = (isGDSActive: boolean): GraphType[] => {
 export const graphLabels = {
   showGraphView: 'showGraphView',
   chatInfoView: 'chatInfoView',
-  generateGraph: 'Generated Graph',
-  inspectGeneratedGraphFrom: 'Inspect Generated Graph from',
-  document: 'Document',
-  chunk: 'Chunk',
-  documentChunk: 'DocumentChunk',
-  entities: 'Entities',
-  resultOverview: 'Result Overview',
-  totalNodes: 'Total Nodes',
-  noEntities: 'No Entities Found',
-  selectCheckbox: 'Select atleast one checkbox for graph view',
-  totalRelationships: 'Total Relationships',
+  generateGraph: '已生成的图谱',
+  inspectGeneratedGraphFrom: '查看图谱来源',
+  document: '文档',
+  chunk: '文本块',
+  documentChunk: '文档文本块',
+  entities: '实体',
+  resultOverview: '结果概览',
+  totalNodes: '节点总数',
+  noEntities: '未找到实体',
+  selectCheckbox: '请至少选择一个复选框以查看图谱',
+  totalRelationships: '关系总数',
   nodeSize: 30,
-  docChunk: 'Document & Chunk',
-  community: 'Communities',
-  noNodesRels: 'No Nodes and No relationships',
+  docChunk: '文档 & 文本块',
+  community: '社区',
+  noNodesRels: '无节点和关系',
   neighborView: 'neighborView',
-  chunksInfo: 'We are visualizing 50 chunks at a time',
+  chunksInfo: '每次可视化 50 个文本块',
   showSchemaView: 'showSchemaView',
-  renderSchemaGraph: 'Graph from Database Schema',
-  generatedGraphFromUserSchema: 'Generated Graph from User Defined Schema',
+  renderSchemaGraph: '数据库模式的图谱',
+  generatedGraphFromUserSchema: '用户自定义模式生成的图谱',
 };
 
 export const RESULT_STEP_SIZE = 25;
 
 export const connectionLabels = {
-  notConnected: 'Not Connected',
-  graphDataScience: 'Graph Data Science',
-  graphDatabase: 'Graph Database',
+  notConnected: '未连接',
+  graphDataScience: '图数据科学',
+  graphDatabase: '图数据库',
   greenStroke: 'green',
   redStroke: 'red',
 };
@@ -397,17 +386,17 @@ export const getDefaultMessage = () => {
 };
 
 export const appLabels = {
-  ownSchema: 'Or Define your own Schema',
-  predefinedSchema: 'Select a Pre-defined Schema',
-  chunkingConfiguration: 'Select a Chunking Configuration',
-  graphPatternTuple: 'Graph Pattern',
-  selectedPatterns: 'Selected Patterns',
-  dataImporterSchema: 'Schema from Data Importer',
+  ownSchema: '或自定义模式',
+  predefinedSchema: '选择预定义模式',
+  chunkingConfiguration: '选择分块配置',
+  graphPatternTuple: '图谱模式',
+  selectedPatterns: '已选择的模式',
+  dataImporterSchema: '来自数据导入器的模式',
 };
 
 export const LLMDropdownLabel = {
-  disabledModels: 'Disabled models are available in the development version. Access more models in our ',
-  devEnv: 'development environment',
+  disabledModels: '已禁用的模型在开发版本中可用。在以下环境获取更多模型：',
+  devEnv: '开发环境',
 };
 export const getDefaultSchemaExamples = () => {
   return schemaExamples.map((example) => ({
@@ -438,11 +427,11 @@ export function getStoredSchema() {
   return [];
 }
 export const metricsinfo: Record<string, string> = {
-  faithfulness: 'Determines How accurately the answer reflects the provided information',
-  answer_relevancy: "Determines How well the answer addresses the user's question.",
-  rouge_score: 'Determines How much the generated answer matches the reference answer, word-for-word.',
-  semantic_score: 'Determines How well the generated answer understands the meaning of the reference answer.',
-  context_entity_recall: 'Determines the recall of entities present in both generated answer and retrieved contexts',
+  faithfulness: '评估答案准确反映所提供信息的程度',
+  answer_relevancy: "评估答案与用户问题的相关程度",
+  rouge_score: '评估生成答案与参考答案逐字匹配的程度',
+  semantic_score: '评估生成答案对参考答案含义的理解程度',
+  context_entity_recall: '评估生成答案与检索上下文中共同出现的实体召回率',
 };
 export const EXPIRATION_DAYS = 3;
 export const SKIP_AUTH = (import.meta.env.VITE_SKIP_AUTH ?? 'true') == 'true';

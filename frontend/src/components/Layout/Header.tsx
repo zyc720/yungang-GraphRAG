@@ -200,9 +200,9 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
                   <IconButtonWithToolTip
                     onClick={onBackButtonClick}
                     clean
-                    text='Back'
+                    text='返回'
                     placement='bottom'
-                    label='Back'
+                    label='返回'
                     disabled={getIsLoading(messages)}
                   >
                     <ArrowLeftIconOutline />
@@ -232,9 +232,9 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
                       setShowChatModeOption(true);
                     }}
                     clean
-                    text='Chat mode'
+                    text='聊天模式'
                     placement='bottom'
-                    label='Chat mode'
+                    label='聊天模式'
                     disabled={!connectionStatus}
                   >
                     <RiChatSettingsLine />
@@ -267,7 +267,7 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
                 </>
                 <IconButtonWithToolTip
                   text={tooltips.clearChat}
-                  aria-label='Remove chat history'
+                  aria-label='清除对话历史'
                   clean
                   onClick={deleteOnClick}
                   disabled={!connectionStatus || messages.length === 1 || getIsLoading(messages)}

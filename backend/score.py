@@ -25,6 +25,7 @@ from src.api_response import create_api_response
 from src.chunkid_entities import get_entities_from_chunkids
 from src.communities import create_communities
 from src.entities.source_extract_params import SourceScanExtractParams, get_source_scan_extract_params
+from src.entities.source_node import sourceNode
 from src.entities.user_credential import Neo4jCredentials, get_neo4j_credentials
 from src.graphDB_dataAccess import graphDBdataAccess
 from src.graph_query import get_chunktext_results, get_graph_results, visualize_schema
@@ -43,14 +44,17 @@ from src.post_processing import create_entity_embedding, create_vector_fulltext_
 from src.ragas_eval import get_additional_metrics, get_ragas_metrics
 from src.shared.common_fn import formatted_time, get_value_from_env, get_remaining_token_limits, get_user_embedding_model, change_user_embedding_model
 from src.shared.llm_graph_builder_exception import LLMGraphBuilderException
+from yungang.presets import get_extraction_preset
 from Secweb.XContentTypeOptions import XContentTypeOptions
 from Secweb.XFrameOptions import XFrame
 
-load_dotenv(override=True)
+load_dotenv()
 
 logger = CustomLogger()
 CHUNK_DIR = os.path.join(os.path.dirname(__file__), "chunks")
 MERGED_DIR = os.path.join(os.path.dirname(__file__), "merged_files")
+PROJECT_FILES_DIR = os.path.join(os.path.dirname(__file__), "local_files")
+PROJECT_FILE_SOURCE = "project file"
 
 
 def sanitize_filename(filename: str) -> str:
@@ -213,11 +217,23 @@ async def extract_knowledge_graph_from_file(
         start_time = time.time()
         graph = create_graph_database_connection(credentials)
         graphDb_data_Access = graphDBdataAccess(graph)
+        extraction_preset = get_extraction_preset(params.preset)
+        if extraction_preset.name != "default":
+            if not params.allowedNodes:
+                params.allowedNodes = ",".join(extraction_preset.allowed_nodes)
+            if not params.allowedRelationship:
+                params.allowedRelationship = ",".join(extraction_preset.allowed_relationships)
+            preset_prompt = extraction_preset.extraction_prompt
+            if params.additional_instructions:
+                params.additional_instructions = f"{preset_prompt}\n\n用户补充指令：\n{params.additional_instructions}"
+            else:
+                params.additional_instructions = preset_prompt
 
-        if params.source_type == 'local file':
+        if params.source_type in ['local file', PROJECT_FILE_SOURCE]:
             file_name = sanitize_filename(params.file_name)
             params.file_name = file_name
-            merged_file_path = validate_file_path(MERGED_DIR, file_name)
+            source_directory = PROJECT_FILES_DIR if params.source_type == PROJECT_FILE_SOURCE else MERGED_DIR
+            merged_file_path = validate_file_path(source_directory, file_name)
         
         auth_required = get_value_from_env("AUTHENTICATION_REQUIRED", False, bool)
         if auth_required:
@@ -225,7 +241,7 @@ async def extract_knowledge_graph_from_file(
                 error_message = "Authentication required: Your session is missing required credentials. Please log in again to continue."
                 raise LLMGraphBuilderException(error_message)
             
-        if params.source_type == 'local file':
+        if params.source_type in ['local file', PROJECT_FILE_SOURCE]:
             uri_latency, result = await extract_graph_from_file_local_file(credentials, params, merged_file_path)
         elif params.source_type == 's3 bucket' and params.source_url:
             uri_latency, result = await extract_graph_from_file_s3(credentials, params)
@@ -279,7 +295,7 @@ async def extract_knowledge_graph_from_file(
         graph = create_graph_database_connection(credentials)   
         graphDb_data_Access = graphDBdataAccess(graph)
         graphDb_data_Access.update_exception_db(params.file_name,error_message, params.retry_condition)
-        if params.source_type == 'local file':
+        if params.source_type in ['local file', PROJECT_FILE_SOURCE]:
             failed_file_process(credentials.uri,params.file_name, merged_file_path)
         node_detail = graphDb_data_Access.get_current_status_document_node(params.file_name)
         # Set the status "Completed" in logging becuase we are treating these error already handled by application as like custom errors.
@@ -297,7 +313,7 @@ async def extract_knowledge_graph_from_file(
         graph = create_graph_database_connection(credentials)   
         graphDb_data_Access = graphDBdataAccess(graph)
         graphDb_data_Access.update_exception_db(params.file_name,error_message, params.retry_condition)
-        if params.source_type == 'local file':
+        if params.source_type in ['local file', PROJECT_FILE_SOURCE]:
             failed_file_process(credentials.uri,params.file_name, merged_file_path)
         node_detail = graphDb_data_Access.get_current_status_document_node(params.file_name)
         
@@ -325,6 +341,75 @@ async def get_source_list(credentials: Neo4jCredentials = Depends(get_neo4j_cred
         message="Unable to fetch source list"
         error_message = str(e)
         logging.exception(f'Exception:{error_message}')
+        return create_api_response(job_status, message=message, error=error_message)
+
+@app.post("/local_files/register")
+async def register_local_project_files(
+    credentials: Neo4jCredentials = Depends(get_neo4j_credentials),
+    model=Form(None)
+):
+    """Register files already present in backend/local_files as project source nodes."""
+    try:
+        start = time.time()
+        graph = create_graph_database_connection(credentials)
+        graph_db_data_access = graphDBdataAccess(graph)
+        allowed_extensions = {
+            ".txt", ".md", ".pdf", ".docx", ".html", ".htm", ".pptx", ".xls", ".xlsx"
+        }
+        local_files = []
+        os.makedirs(PROJECT_FILES_DIR, exist_ok=True)
+        for file_name in sorted(os.listdir(PROJECT_FILES_DIR)):
+            file_path = validate_file_path(PROJECT_FILES_DIR, file_name)
+            if not os.path.isfile(file_path):
+                continue
+            _, ext = os.path.splitext(file_name)
+            if ext.lower() not in allowed_extensions:
+                continue
+            obj_source_node = sourceNode()
+            obj_source_node.file_name = file_name
+            obj_source_node.file_size = os.path.getsize(file_path)
+            obj_source_node.file_type = ext.lstrip(".").lower() or "text"
+            obj_source_node.file_source = PROJECT_FILE_SOURCE
+            obj_source_node.model = model
+            obj_source_node.url = ""
+            obj_source_node.created_at = datetime.now()
+            obj_source_node.chunkNodeCount = 0
+            obj_source_node.chunkRelCount = 0
+            obj_source_node.entityNodeCount = 0
+            obj_source_node.entityEntityRelCount = 0
+            obj_source_node.communityNodeCount = 0
+            obj_source_node.communityRelCount = 0
+            graph_db_data_access.create_source_node(obj_source_node)
+            local_files.append({
+                "fileName": obj_source_node.file_name,
+                "fileSize": obj_source_node.file_size,
+                "fileType": obj_source_node.file_type,
+                "status": "New",
+                "fileSource": PROJECT_FILE_SOURCE,
+            })
+        elapsed_time = time.time() - start
+        json_obj = {
+            "api_name": "local_files_register",
+            "db_url": credentials.uri,
+            "userName": credentials.userName,
+            "database": credentials.database,
+            "count": len(local_files),
+            "logging_time": formatted_time(datetime.now(timezone.utc)),
+            "elapsed_api_time": f"{elapsed_time:.2f}",
+            "email": credentials.email,
+        }
+        logger.log_struct(json_obj, "INFO")
+        return create_api_response(
+            "Success",
+            data=local_files,
+            success_count=len(local_files),
+            message=f"Registered {len(local_files)} local project file(s)",
+        )
+    except Exception as e:
+        job_status = "Failed"
+        message = "Unable to register local project files"
+        error_message = str(e)
+        logging.exception("Exception in local project file registration: %s", error_message)
         return create_api_response(job_status, message=message, error=error_message)
 
 @app.post("/post_processing")
@@ -1249,4 +1334,3 @@ async def change_embedding_model(
 
 if __name__ == "__main__":
     uvicorn.run(app,timeout_keep_alive=150)
-

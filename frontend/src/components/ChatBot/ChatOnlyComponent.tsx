@@ -60,7 +60,7 @@ const ChatContent: React.FC<ChatProps> = ({ chatMessages }) => {
       }
     } catch (_err) {
       const message =
-        _err instanceof Error ? _err.message : 'Unable to reach the backend. Please check your connection.';
+        _err instanceof Error ? _err.message : '无法连接到后端，请检查您的网络连接。';
       showErrorToast(message);
     }
     return false;

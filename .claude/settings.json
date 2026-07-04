@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip list *)",
+      "Bash(python3 -c \"import langchain_openai; print\\(langchain_openai.__version__\\)\")",
+      "Bash(find /home/haoyue/Projects/yungang-mm-graphrag -name \"activate\" -path \"*/bin/activate\" 2>/dev/null; find /home/haoyue/Projects/yungang-mm-graphrag -name \"chatbotenv\" -type d 2>/dev/null; ls /home/haoyue/Projects/yungang-mm-graphrag/chatbotenv 2>/dev/null || echo \"no chatbotenv dir\"; ls /workspaces/llm-graph-builder/chatbotenv 2>/dev/null || echo \"no workspaces dir\")",
+      "Read(//workspaces/llm-graph-builder/**)"
+    ]
+  }
+}

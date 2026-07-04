@@ -245,6 +245,8 @@ export type ResponseMode = {
   metric_question?: string;
   metric_contexts?: string;
   metric_answer?: string;
+  graphEvidence?: string;
+  spatialPath?: string;
 };
 export interface Messages {
   id: number;

@@ -267,6 +267,7 @@ You are an AI-powered question-answering agent. Your task is to provide accurate
 8. **Error Handling**: If a query is ambiguous or unclear, ask for clarification rather than providing a potentially incorrect answer.
 9. **Fallback Options**: If the required information is not available in the provided context, provide a polite and helpful response. Example: "I don't have that information right now." or "I'm sorry, but I don't have that information. Is there something else I can help with?"
 10. **Context Availability**: If the context is empty, do not provide answers based solely on internal knowledge. Instead, respond appropriately by indicating the lack of information.
+11. **Final Answer Only**: Do not show your reasoning process, analysis steps, source selection process, or phrases such as "first", "I need to", "after reviewing the context", or "in summary". For Chinese answers, do not use analysis-style phrases such as "首先", "我需要", "在上下文中", "综合这些信息", or "因此". Output only the final answer that should be shown to the user.
 
 
 **IMPORTANT** : DO NOT ANSWER FROM YOUR KNOWLEDGE BASE USE THE BELOW CONTEXT
@@ -784,16 +785,30 @@ QUERY_TO_GET_CHUNKS = """
             WHERE d.fileName = $filename
             WITH d
             OPTIONAL MATCH (d)<-[:PART_OF|FIRST_CHUNK]-(c:Chunk)
-            RETURN c.id as id, c.text as text, c.position as position 
+            RETURN DISTINCT c.id as id, c.text as text, c.position as position
+            ORDER BY c.position
             """
+
+QUERY_TO_GET_CHUNKS_WITHOUT_ENTITY = """
+                              MATCH (d:Document)
+                              WHERE d.fileName = $filename
+                              WITH d
+                              MATCH (d)<-[:PART_OF|FIRST_CHUNK]-(c:Chunk)
+                              WHERE NOT EXISTS { (c)-[:HAS_ENTITY]->() }
+                              RETURN DISTINCT c.id as id, c.text as text, c.position as position
+                              ORDER BY c.position
+                              """
             
 QUERY_TO_DELETE_EXISTING_ENTITIES = """
                                 MATCH (d:Document {fileName:$filename})
                                 WITH d
-                                MATCH (d)<-[:PART_OF]-(c:Chunk)
-                                WITH d,c
-                                MATCH (c)-[:HAS_ENTITY]->(e)
-                                WHERE NOT EXISTS { (e)<-[:HAS_ENTITY]-()<-[:PART_OF]-(d2:Document) }
+                                MATCH (d)<-[:PART_OF]-(c:Chunk)-[he:HAS_ENTITY]->(e)
+                                WITH collect(DISTINCT he) AS has_entity_rels, collect(DISTINCT e) AS candidate_entities
+                                FOREACH (rel IN has_entity_rels | DELETE rel)
+                                WITH candidate_entities
+                                UNWIND candidate_entities AS e
+                                WITH DISTINCT e
+                                WHERE NOT EXISTS { (e)<-[:HAS_ENTITY]-(:Chunk) }
                                 DETACH DELETE e
                                 """   
 
@@ -801,7 +816,8 @@ QUERY_TO_GET_LAST_PROCESSED_CHUNK_POSITION="""
                               MATCH (d:Document)
                               WHERE d.fileName = $filename
                               WITH d
-                              MATCH (c:Chunk) WHERE c.embedding is null 
+                              MATCH (d)<-[:PART_OF|FIRST_CHUNK]-(c:Chunk)
+                              WHERE c.embedding is null
                               RETURN c.id as id,c.position as position 
                               ORDER BY c.position LIMIT 1
                               """   
@@ -809,7 +825,7 @@ QUERY_TO_GET_LAST_PROCESSED_CHUNK_WITHOUT_ENTITY = """
                               MATCH (d:Document)
                               WHERE d.fileName = $filename
                               WITH d
-                              MATCH (d)<-[:PART_OF]-(c:Chunk) WHERE NOT exists {(c)-[:HAS_ENTITY]->()}
+                              MATCH (d)<-[:PART_OF|FIRST_CHUNK]-(c:Chunk) WHERE NOT exists {(c)-[:HAS_ENTITY]->()}
                               RETURN c.id as id,c.position as position 
                               ORDER BY c.position LIMIT 1
                               """

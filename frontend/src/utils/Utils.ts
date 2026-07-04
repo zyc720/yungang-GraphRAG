@@ -389,7 +389,7 @@ export const getFileSourceStatus = (item: SourceNode) => {
   if (item?.fileSource === 's3 bucket' && localStorage.getItem('accesskey') === item?.awsAccessKeyId) {
     return item?.status;
   }
-  if (item?.fileSource === 'local file') {
+  if (item?.fileSource === 'local file' || item?.fileSource === 'project file') {
     return item?.status;
   }
   if (item?.status === 'Completed' || item.status === 'Failed' || item.status === 'Ready to Reprocess') {
@@ -553,7 +553,7 @@ export function isExpired(itemdate: Date) {
 
 export function isFileReadyToProcess(file: CustomFile, withLocalCheck: boolean) {
   if (withLocalCheck) {
-    return file.fileSource === 'local file' && file.status === 'New';
+    return (file.fileSource === 'local file' || file.fileSource === 'project file') && file.status === 'New';
   }
   return file.status === 'New' || file.status == 'Ready to Reprocess';
 }

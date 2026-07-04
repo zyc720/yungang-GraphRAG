@@ -4,7 +4,7 @@
       "id": 2,
       "modes":{
         "graph+vector+fulltext":{
-          "message": " Welcome to the Neo4j Knowledge Graph Chat. You can ask questions related to documents which have been completely processed."
+          "message": "欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。"
         }
       },
       "user": "chatbot",

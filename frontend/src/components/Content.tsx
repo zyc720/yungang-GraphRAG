@@ -91,6 +91,7 @@ const Content: React.FC<ContentProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPageCount, setTotalPageCount] = useState<number | null>(null);
   const [textChunks, setTextChunks] = useState<chunkdata[]>([]);
+  const [graphPreset, setGraphPreset] = useState<string>('default');
   const [isGraphBtnMenuOpen, setIsGraphBtnMenuOpen] = useState<boolean>(false);
   const graphbtnRef = useRef<HTMLDivElement>(null);
   const chunksTextAbortController = useRef<AbortController>();
@@ -216,7 +217,7 @@ const Content: React.FC<ContentProps> = ({
                   });
                 });
               }
-              showSuccessToast('All Q&A functionality is available now.');
+              showSuccessToast('所有问答功能现已可用。');
             } else {
               throw new Error(JSON.stringify(response.data));
             }
@@ -350,7 +351,8 @@ const Content: React.FC<ContentProps> = ({
         fileItem.googleProjectId,
         fileItem.language,
         fileItem.accessToken,
-        additionalInstructions
+        additionalInstructions,
+        graphPreset
       );
       if (apiResponse?.status === 'Failed') {
         let errorobj = { error: apiResponse.error, message: apiResponse.message, fileName: apiResponse.file_name };
@@ -426,7 +428,7 @@ const Content: React.FC<ContentProps> = ({
     newCheck: boolean
   ) => {
     const data = [];
-    showNormalToast(`Processing ${batch.length} files at a time.`);
+    showNormalToast(`每次处理 ${batch.length} 个文件。`);
     for (let i = 0; i < batch.length; i++) {
       if (newCheck) {
         if (batch[i]?.status === 'New' || batch[i].status === 'Ready to Reprocess') {
@@ -649,7 +651,7 @@ const Content: React.FC<ContentProps> = ({
         modes: {
           'graph+vector+fulltext': {
             message:
-              ' Welcome to the Neo4j Knowledge Graph Chat. You can ask questions related to documents which have been completely processed.',
+              '欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。',
           },
         },
         user: 'chatbot',
@@ -939,7 +941,7 @@ const Content: React.FC<ContentProps> = ({
           flexWrap='wrap'
         >
           <div className='connectionstatus__container'>
-            <span className='h6 px-1'>Neo4j connection {isReadOnlyUser ? '(Read only Mode)' : ''}</span>
+            <span className='h6 px-1'>Neo4j 连接 {isReadOnlyUser ? '（只读模式）' : ''}</span>
             <Typography variant='body-medium'>
               <DatabaseStatusIcon
                 isConnected={connectionStatus}
@@ -952,11 +954,11 @@ const Content: React.FC<ContentProps> = ({
                 <div>
                   {hasSelections ? (
                     <span className='n-body-small'>
-                      {hasSelections} Graph Schema configured
-                      {hasSelections ? `(${selectedNodes.length} Labels + ${selectedRels.length} Rel Types)` : ''}
+                      {hasSelections} 个图谱模式已配置
+                      {hasSelections ? `（${selectedNodes.length} 个标签 + ${selectedRels.length} 个关系类型）` : ''}
                     </span>
                   ) : (
-                    <span className='n-body-small'>No Graph Schema configured</span>
+                    <span className='n-body-small'>未配置图谱模式</span>
                   )}
                 </div>
               </div>
@@ -967,24 +969,24 @@ const Content: React.FC<ContentProps> = ({
               placement='top'
               text={
                 !isAuthenticated && !SKIP_AUTH
-                  ? 'Please log in first'
+                  ? '请先登录'
                   : !connectionStatus
-                    ? 'Please connect to Neo4j'
-                    : 'Enhance graph quality'
+                    ? '请先连接到 Neo4j'
+                    : '增强图谱质量'
               }
-              label='Graph Enhancement Settings'
+              label='图谱增强设置'
               className='mr-2!'
               onClick={toggleEnhancementDialog}
               disabled={!connectionStatus || isReadOnlyUser}
               size={isTablet ? 'small' : 'medium'}
               alwaysShowTooltip={true}
             >
-              Graph Settings
+              图谱设置
             </ButtonWithToolTip>
             {!connectionStatus ? (
               <SpotlightTarget id='connectbutton' hasPulse={!connectDisabled} indicatorVariant='border'>
                 <ButtonWithToolTip
-                  text={connectDisabled ? 'Please login first to connect' : buttonCaptions.connectToNeo4j}
+                  text={connectDisabled ? '请先登录再进行连接' : buttonCaptions.connectToNeo4j}
                   label={buttonCaptions.connectToNeo4j}
                   disabled={connectDisabled}
                   size={isTablet ? 'small' : 'medium'}
@@ -1040,18 +1042,31 @@ const Content: React.FC<ContentProps> = ({
             <DropdownComponent
               onSelect={handleDropdownChange}
               options={llms ?? ['']}
-              placeholder='Select LLM Model'
+              placeholder='选择 LLM 模型'
               defaultValue={model}
               view='ContentView'
               isDisabled={false}
             />
           </div>
           <Flex flexDirection='row' gap='4' className='self-end mb-2.5' flexWrap='wrap'>
+            <label className='flex items-center gap-2 n-body-small'>
+              <span>图谱预设</span>
+              <select
+                value={graphPreset}
+                onChange={(event) => setGraphPreset(event.target.value)}
+                disabled={isReadOnlyUser || extractLoading}
+                className='border rounded px-2 py-1'
+                aria-label='图谱预设'
+              >
+                <option value='default'>默认</option>
+                <option value='yungang38'>云冈38</option>
+              </select>
+            </label>
             <SpotlightTarget id='generategraphbtn'>
               <ButtonWithToolTip
-                text={!isAuthenticated && !SKIP_AUTH ? 'Please log in first' : tooltips.generateGraph}
+                text={!isAuthenticated && !SKIP_AUTH ? '请先登录' : tooltips.generateGraph}
                 placement='top'
-                label='generate graph'
+                label='生成图谱'
                 onClick={onClickHandler}
                 disabled={disableCheck || isReadOnlyUser}
                 className='mr-0.5'
@@ -1065,16 +1080,16 @@ const Content: React.FC<ContentProps> = ({
             <ButtonWithToolTip
               text={
                 !isAuthenticated && !SKIP_AUTH
-                  ? 'Please log in first'
+                  ? '请先登录'
                   : !selectedfileslength
-                    ? 'Please select file to delete'
+                    ? '请选择要删除的文件'
                     : `${selectedfileslength} ${tooltips.deleteSelectedFiles}`
               }
               placement='top'
               onClick={() => setShowDeletePopUp(true)}
               disabled={!selectedfileslength || isReadOnlyUser}
               className='ml-0.5'
-              label='Delete Files'
+              label='删除文件'
               size={isTablet ? 'small' : 'medium'}
               alwaysShowTooltip={true}
             >
@@ -1086,12 +1101,12 @@ const Content: React.FC<ContentProps> = ({
                 <ButtonWithToolTip
                   text={
                     !selectedfileslength || selectedfileslength === 0
-                      ? 'Please select file to Preview Graph'
+                      ? '请选择文件以预览图谱'
                       : completedfileNo === 0
-                        ? 'Please select completed file(s) to Preview Graph'
-                        : `${selectedfileslength} selected, ${completedfileNo} file(s) ready to preview`
+                        ? '请选择已完成处理的文件以预览图谱'
+                        : `已选择 ${selectedfileslength} 个，${completedfileNo} 个文件可预览`
                   }
-                  label='Preview Graph'
+                  label='预览图谱'
                   onClick={handleGraphView}
                   alwaysShowTooltip={true}
                   disabled={showGraphCheck}
@@ -1132,9 +1147,9 @@ const Content: React.FC<ContentProps> = ({
                   id: 'default-menu',
                 }}
               >
-                <Menu.Item title='Graph Schema' onClick={handleSchemaView} isDisabled={!connectionStatus} />
+                <Menu.Item title='图谱模式' onClick={handleSchemaView} isDisabled={!connectionStatus} />
                 <Menu.Item
-                  title='Explore Graph in Neo4j'
+                  title='在 Neo4j 中查看图谱'
                   onClick={handleOpenGraphClick}
                   isDisabled={!filesData.some((f) => f?.status === 'Completed')}
                 />

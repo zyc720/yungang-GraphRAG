@@ -9,8 +9,7 @@ export default function Login() {
       <div className='flex flex-col p-4 n-bg-palette-neutral-bg-weak n-rounded-lg gap-4'>
         <Flex flexDirection='column' gap='4' alignItems='center'>
           <Typography variant='body-medium'>
-            It seems like you haven't ingested any data yet. To begin building your knowledge graph, you'll need to log
-            in to the main application.
+            您似乎尚未导入任何数据。要开始构建知识图谱，请登录主应用程序。
           </Typography>
         </Flex>
         <div className='flex justify-center items-center'>
@@ -20,7 +19,7 @@ export default function Login() {
               loginWithRedirect();
             }}
           >
-            Login with Neo4j
+            使用 Neo4j 登录
           </Button>
         </div>
       </div>

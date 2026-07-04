@@ -38,10 +38,9 @@ const LargeFilesAlert: FC<LargefilesProps> = ({ Files, handleToggle, checked }) 
           alt='alert icon'
         />
         <div className='flex flex-col'>
-          <Typography variant='h3'>Large Document Notice</Typography>
+          <Typography variant='h3'>大文件通知</Typography>
           <Typography variant='body-medium'>
-            One or more of your selected documents are large and may take extra time to process. Please review the
-            estimated times below
+            您选择的一个或多个文档较大，可能需要额外的处理时间。请查看以下预估时间。
           </Typography>
           <List className='max-h-80 overflow-y-auto'>
             {Files.map((f, i) => {

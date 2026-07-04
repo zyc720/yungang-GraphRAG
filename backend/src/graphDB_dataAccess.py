@@ -101,6 +101,9 @@ class graphDBdataAccess:
             if obj_source_node.model is not None and obj_source_node.model != '':
                 params['model'] = obj_source_node.model
 
+            if obj_source_node.error_message is not None:
+                params['errorMessage'] = obj_source_node.error_message
+
             if obj_source_node.total_chunks is not None and obj_source_node.total_chunks != 0:
                 params['total_chunks'] = obj_source_node.total_chunks
 
@@ -339,13 +342,16 @@ class graphDBdataAccess:
         
         for (file_name,source_type) in zip(filename_list, source_types_list):
             merged_file_path = os.path.join(merged_dir, file_name)
-            if source_type == 'local file' and gcs_file_cache:
-                BUCKET_UPLOAD_FILE = get_value_from_env('BUCKET_UPLOAD_FILE', default_value=None, data_type=str)
-                folder_name = create_gcs_bucket_folder_name_hashed(uri, file_name)
-                delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,file_name)
+            if source_type == 'local file':
+                if gcs_file_cache:
+                    BUCKET_UPLOAD_FILE = get_value_from_env('BUCKET_UPLOAD_FILE', default_value=None, data_type=str)
+                    folder_name = create_gcs_bucket_folder_name_hashed(uri, file_name)
+                    delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,file_name)
+                else:
+                    logging.info(f'Deleted File Path: {merged_file_path} and Deleted File Name : {file_name}')
+                    delete_uploaded_local_file(merged_file_path,file_name)
             else:
-                logging.info(f'Deleted File Path: {merged_file_path} and Deleted File Name : {file_name}')
-                delete_uploaded_local_file(merged_file_path,file_name)
+                logging.info("Skipping source file deletion for source type: %s, file: %s", source_type, file_name)
                 
         query_to_delete_document="""
             MATCH (d:Document)

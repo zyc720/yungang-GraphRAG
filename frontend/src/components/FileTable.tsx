@@ -126,8 +126,8 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               isDisabled={processingcheck}
               htmlAttributes={{
                 title: processingcheck
-                  ? `Files are still processing please select individual checkbox for deletion`
-                  : 'select all rows on current page for deletion',
+                  ? '文件仍在处理中，请单独选择复选框进行删除'
+                  : '选择当前页所有行进行删除',
               }}
             />
           );
@@ -168,7 +168,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </div>
           );
         },
-        header: () => <span>Name</span>,
+        header: () => <span>名称</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row.status, {
@@ -189,9 +189,9 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                     <span className='mx-1'>
                       <IconButtonWithToolTip
                         placement='right'
-                        text='Ready to Reprocess'
+                        text='准备重新处理'
                         size='small'
-                        label='Ready to Reprocess'
+                        label='准备重新处理'
                         clean
                         onClick={() => onRetry(info?.row?.id as string)}
                       >
@@ -214,9 +214,9 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                   <IconButton
                     size='medium'
                     htmlAttributes={{
-                      title: 'cancel the processing job',
+                      title: '取消处理任务',
                     }}
-                    ariaLabel='cancel job button'
+                    ariaLabel='取消任务按钮'
                     isClean
                     isDisabled={info.row.original.processingStatus}
                     onClick={() => {
@@ -248,9 +248,9 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                   <IconButton
                     size='medium'
                     htmlAttributes={{
-                      title: 'cancel the processing job',
+                      title: '取消处理任务',
                     }}
-                    ariaLabel='cancel job button'
+                    ariaLabel='取消任务按钮'
                     isClean={true}
                     isDisabled={info.row.original.processingStatus}
                     onClick={() => {
@@ -276,7 +276,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </div>
           );
         },
-        header: () => <span>Status</span>,
+        header: () => <span>状态</span>,
         footer: (info) => info.column.id,
         filterFn: 'statusFilter' as any,
         size: 250,
@@ -286,7 +286,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${statusFilter === 'All' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    All Files
+                    所有文件
                   </span>
                 ),
                 onClick: () => {
@@ -298,7 +298,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${statusFilter === 'Completed' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    <StatusIndicator type='success'></StatusIndicator> Completed Files
+                    <StatusIndicator type='success'></StatusIndicator> 已完成文件
                   </span>
                 ),
                 onClick: () => {
@@ -310,7 +310,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${statusFilter === 'New' ? 'n-bg-palette-primary-bg-selected' : 'p-2'} p-2`}>
-                    <StatusIndicator type='info'></StatusIndicator> New Files
+                    <StatusIndicator type='info'></StatusIndicator> 新文件
                   </span>
                 ),
                 onClick: () => {
@@ -322,7 +322,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${statusFilter === 'Failed' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    <StatusIndicator type='danger'></StatusIndicator> Failed Files
+                    <StatusIndicator type='danger'></StatusIndicator> 失败文件
                   </span>
                 ),
                 onClick: () => {
@@ -345,7 +345,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                 <Typography variant='body-medium'>
                   <StatusIndicator type='success' />
                 </Typography>
-                <Typography variant='body-medium'>Uploaded</Typography>
+                <Typography variant='body-medium'>已上传</Typography>
               </div>
             );
           } else if (info.row.original?.status === 'Uploading') {
@@ -356,7 +356,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                 <Typography variant='body-medium'>
                   <StatusIndicator type='danger' />
                 </Typography>
-                <Typography variant='body-medium'> NA</Typography>
+                <Typography variant='body-medium'> 不可用</Typography>
               </div>
             );
           }
@@ -365,17 +365,17 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               <Typography variant='body-medium'>
                 <StatusIndicator type='success' />
               </Typography>
-              <Typography variant='body-medium'>Uploaded</Typography>
+              <Typography variant='body-medium'>已上传</Typography>
             </div>
           );
         },
-        header: () => <span>Upload Status</span>,
+        header: () => <span>上传状态</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row.size, {
         id: 'fileSize',
         cell: (info: CellContext<CustomFile, string>) => <i>{(Number(info?.getValue()) / 1000)?.toFixed(2)}</i>,
-        header: () => <span>Size (KB)</span>,
+        header: () => <span>大小 (KB)</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row, {
@@ -408,7 +408,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </div>
           );
         },
-        header: () => <span>Source</span>,
+        header: () => <span>来源</span>,
         footer: (info) => info.column.id,
         filterFn: 'fileSourceFilter' as any,
         meta: {
@@ -417,7 +417,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${fileSourceFilter === 'All' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    All Sources
+                    所有来源
                   </span>
                 ),
                 onClick: () => {
@@ -453,7 +453,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </div>
           );
         },
-        header: () => <span>Type</span>,
+        header: () => <span>类型</span>,
         footer: (info) => info.column.id,
         filterFn: 'fileTypeFilter' as any,
         meta: {
@@ -462,7 +462,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${filetypeFilter === 'All' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    All Types
+                    所有类型
                   </span>
                 ),
                 onClick: () => {
@@ -493,7 +493,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
           const model = info.getValue();
           return <i>{capitalizeWithUnderscore(model)}</i>;
         },
-        header: () => <span>Model</span>,
+        header: () => <span>模型</span>,
         footer: (info) => info.column.id,
         filterFn: 'llmTypeFilter' as any,
         meta: {
@@ -502,7 +502,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               {
                 title: (
                   <span className={`${llmtypeFilter === 'All' ? 'n-bg-palette-primary-bg-selected' : ''} p-2`}>
-                    All
+                    全部
                   </span>
                 ),
                 onClick: () => {
@@ -557,7 +557,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </Flex>
           );
         },
-        header: () => <span>Nodes</span>,
+        header: () => <span>节点</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row.relationshipsCount, {
@@ -579,7 +579,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </Flex>
           );
         },
-        header: () => <span>Relations</span>,
+        header: () => <span>关系</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row.token_usage, {
@@ -588,7 +588,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
           const tokenUsage = info.getValue();
           return <i>{tokenUsage ?? 0}</i>;
         },
-        header: () => <span>Token Usage</span>,
+        header: () => <span>Token 用量</span>,
         footer: (info) => info.column.id,
       }),
       columnHelper.accessor((row) => row.status, {
@@ -597,9 +597,9 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
           <>
             <IconButtonWithToolTip
               placement='right'
-              text='Graph'
+              text='图谱'
               size='large'
-              label='Graph view'
+              label='图谱视图'
               disabled={info.getValue() === 'New' || info.getValue() === 'Uploading'}
               clean
               onClick={() => onInspect(info?.row?.original?.name as string)}
@@ -608,9 +608,9 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             </IconButtonWithToolTip>
             <IconButtonWithToolTip
               placement='left'
-              text={copyRow ? 'Copied' : 'Copy'}
+              text={copyRow ? '已复制' : '复制'}
               size='large'
-              label='Copy Row'
+              label='复制行'
               disabled={info.getValue() === 'Uploading'}
               clean
               onClick={() => {
@@ -628,7 +628,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               clean
               placement='left'
               label='chunktextaction'
-              text='View Chunks'
+              text='查看文本块'
               size='large'
               disabled={info.getValue() === 'Uploading' || info.getValue() === 'New'}
             >
@@ -638,7 +638,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
         ),
         maxSize: 300,
         minSize: 180,
-        header: () => <span>Actions</span>,
+        header: () => <span>操作</span>,
         footer: (info) => info.column.id,
       }),
     ],
@@ -849,7 +849,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
         if (processingFilesCount === 1) {
           setProcessedCount(1);
         }
-        showNormalToast(`Files are in processing please wait till previous batch completes`);
+        showNormalToast('文件正在处理中，请等待上一批次完成');
       } else {
         const waitingQueue: CustomFile[] = JSON.parse(
           localStorage.getItem('waitingQueue') ?? JSON.stringify({ queue: [] })
@@ -909,7 +909,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
 
   const cancelQueue = async () => {
     if (queue.isEmpty()) {
-      showNormalToast('No files in queue to cancel');
+      showNormalToast('队列中没有可取消的文件');
       return;
     }
 
@@ -923,7 +923,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
         queue.clear();
         await refreshFileData();
 
-        showNormalToast(`Successfully cancelled ${queuedFileNames.length} waiting file(s)`);
+        showNormalToast(`已成功取消 ${queuedFileNames.length} 个等待中的文件`);
       } else {
         throw new Error(res.data.error || 'Failed to cancel queue');
       }
@@ -1145,8 +1145,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                         <span>
                           <InformationCircleIconOutline className='n-size-token-6' />
                         </span>
-                        {` It seems like you haven't ingested any data yet. To begin building your knowledge graph, you'll need to log
-            in to the main application.`}
+                        {`您似乎尚未导入任何数据。要开始构建知识图谱，请登录主应用程序。`}
                         <span></span>
                       </Flex>
                     </DataGridComponents.TableResults>
@@ -1160,7 +1159,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                           <span>
                             <InformationCircleIconOutline className='n-size-token-6' />
                           </span>
-                          {`Large files may be partially processed up to 10K characters due to resource limit.`}
+                          {`大文件可能因资源限制仅部分处理（最多 10K 字符）。`}
                         </Flex>
                         {queueSize > 0 && (
                           <Flex
@@ -1172,15 +1171,15 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                             <InformationCircleIconOutline className='n-size-token-5 text-palette-warning-text' />
                             <Typography variant='body-medium' className='font-semibold text-palette-warning-text'>
                               {isCancellingQueue
-                                ? 'Cancelling files in waiting queue...'
-                                : `${queueSize} file${queueSize !== 1 ? 's' : ''} waiting in queue`}
+                                ? '正在取消等待队列中的文件...'
+                                : `${queueSize} 个文件在等待队列中`}
                             </Typography>
                             {!isReadOnlyUser && (
                               <IconButtonWithToolTip
                                 placement='right'
-                                text={isCancellingQueue ? 'Cancelling...' : 'Cancel all waiting files'}
+                                text={isCancellingQueue ? '正在取消...' : '取消所有等待文件'}
                                 size='small'
-                                label='Cancel Queue'
+                                label='取消队列'
                                 clean
                                 disabled={isCancellingQueue}
                                 onClick={cancelQueue}

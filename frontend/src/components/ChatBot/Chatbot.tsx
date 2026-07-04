@@ -55,6 +55,55 @@ if (typeof window !== 'undefined') {
 }
 const sessionId = sessionStorage.getItem('session_id') ?? '';
 
+const compactText = (value?: string) => (value ?? '').replace(/\s+/g, ' ').trim();
+
+const buildGraphEvidence = (contexts?: string, sources?: string[]) => {
+  const normalizedContext = contexts ?? '';
+  const documentMatches = Array.from(
+    normalizedContext.matchAll(
+      /This Document belongs to the source\s+([\s\S]*?)\nContent:\s*([\s\S]*?)\nDocument end/g
+    )
+  );
+
+  const snippets = documentMatches
+    .map((match) => {
+      const source = compactText(match[1]);
+      const content = compactText(match[2]);
+      if (!content) {
+        return '';
+      }
+      const snippet = content.length > 180 ? `${content.slice(0, 180)}...` : content;
+      return source && source !== 'unknown' ? `${source}：${snippet}` : snippet;
+    })
+    .filter(Boolean)
+    .slice(0, 2);
+
+  if (snippets.length) {
+    return snippets.join('；');
+  }
+
+  if (sources?.length) {
+    return sources.slice(0, 3).join('；');
+  }
+
+  const fallback = compactText(normalizedContext);
+  return fallback ? (fallback.length > 180 ? `${fallback.slice(0, 180)}...` : fallback) : '';
+};
+
+const buildSpatialPath = (text: string) => {
+  const normalized = compactText(text);
+  if (!normalized) {
+    return '';
+  }
+
+  const cave = normalized.match(/第\s*38\s*窟|38\s*窟|第三十八窟/) ? '第38窟' : '';
+  const wallMatch = normalized.match(/[东南西北]壁/);
+  const levelMatch = normalized.match(/[上中下]层/);
+  const zoneMatch = normalized.match(/[东南西北](?:侧|端|部)|正中|中央|龛(?:内|外|楣|基|下部)?|佛龛|主龛/);
+  const parts = [cave || '第38窟', wallMatch?.[0], levelMatch?.[0], zoneMatch?.[0]].filter(Boolean);
+  return Array.from(new Set(parts)).join(' > ');
+};
+
 const Chatbot: FC<ChatbotProps> = (props) => {
   const {
     messages: listMessages,
@@ -209,6 +258,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
       }
     }
 
+    const submittedQuestion = inputMessage;
     const datetime = getDateTime();
     const userMessage: Messages = {
       id: Date.now(),
@@ -217,7 +267,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
       currentMode: chatModes[0],
       modes: {},
     };
-    userMessage.modes[chatModes[0]] = { message: inputMessage };
+    userMessage.modes[chatModes[0]] = { message: submittedQuestion };
     setListMessages([...listMessages, userMessage]);
     const chatbotMessageId = Date.now() + 1;
     const chatbotMessage: Messages = {
@@ -233,7 +283,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     try {
       const apiCalls = chatModes.map((mode) =>
         chatBotAPI(
-          inputMessage,
+          submittedQuestion,
           sessionId,
           model,
           mode,
@@ -248,9 +298,22 @@ const Chatbot: FC<ChatbotProps> = (props) => {
           // @ts-ignore
           if (result.value.response.data.status === 'Success') {
             const response = result.value.response.data.data;
+            const metricContexts = response.info?.metric_details?.contexts ?? '';
+            const sources = response.info.sources ?? [];
+            const graphEvidence = buildGraphEvidence(metricContexts, sources);
+            const spatialPath = buildSpatialPath(
+              [
+                submittedQuestion,
+                response.message,
+                metricContexts,
+                Array.isArray(response.info.entities)
+                  ? response.info.entities.join(' ')
+                  : JSON.stringify(response.info.entities ?? {}),
+              ].join('\n')
+            );
             const responseMode: ResponseMode = {
               message: response.message,
-              sources: response.info.sources,
+              sources,
               model: response.info.model,
               total_tokens: response.info.total_tokens,
               response_time: response.info.response_time,
@@ -261,7 +324,9 @@ const Chatbot: FC<ChatbotProps> = (props) => {
               error: response.info.error,
               metric_question: response.info?.metric_details?.question ?? '',
               metric_answer: response.info?.metric_details?.answer ?? '',
-              metric_contexts: response.info?.metric_details?.contexts ?? '',
+              metric_contexts: metricContexts,
+              graphEvidence,
+              spatialPath,
             };
             if (index === 0) {
               simulateTypingEffect(chatbotMessageId, responseMode, mode, responseMode.message);
@@ -320,7 +385,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                   isTyping: false,
                   modes: {
                     [chatModes[0]]: {
-                      message: 'An error occurred while processing your request.',
+                      message: '处理您的请求时发生错误。',
                       error: error.message,
                     },
                   },
@@ -430,7 +495,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     <div className='n-bg-palette-neutral-bg-weak flex! flex-col justify-between min-h-full max-h-full overflow-hidden relative'>
       {isDeleteChatLoading && (
         <div className='chatbot-deleteLoader'>
-          <Loader title='Deleting...'></Loader>
+          <Loader title='删除中...'></Loader>
         </div>
       )}
       <div
@@ -439,19 +504,23 @@ const Chatbot: FC<ChatbotProps> = (props) => {
         } `}
       >
         <Widget className='n-bg-palette-neutral-bg-weak w-full' header='' isElevated={false}>
-          <div className='flex! flex-col gap-4 gap-y-4'>
+          <div className='chat-message-list flex! flex-col gap-4 gap-y-4'>
             {listMessages.map((chat, index) => {
               const messagechatModes = Object.keys(chat.modes);
+              const currentMode = chat.modes[chat.currentMode];
+              const hasGraphMetadata = Boolean(
+                chat.user === 'chatbot' && (currentMode?.graphEvidence || currentMode?.spatialPath)
+              );
               return (
                 <div
                   ref={messagesEndRef}
                   key={chat.id}
-                  className={clsx(`flex! gap-2.5`, {
+                  className={clsx(`chat-message-row flex! gap-2.5`, {
                     'flex-row': chat.user === 'chatbot',
                     'flex-row-reverse': chat.user !== 'chatbot',
                   })}
                 >
-                  <div className='w-8 h-8'>
+                  <div className='w-8 h-8 shrink-0'>
                     {chat.user === 'chatbot' ? (
                       <Avatar
                         className='-ml-4'
@@ -475,13 +544,14 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                       />
                     )}
                   </div>
-                  <Widget
-                    header=''
-                    isElevated={true}
-                    className={`p-3! self-start ${isFullScreen ? 'max-w-[55%]' : ''} ${
-                      chat.user === 'chatbot' ? 'n-bg-palette-neutral-bg-strong' : 'n-bg-palette-primary-bg-weak'
-                    }`}
-                  >
+                  <div className={isFullScreen ? 'chat-message-body' : 'chat-message-body chat-message-body--compact'}>
+                    <Widget
+                      header=''
+                      isElevated={true}
+                      className={`chat-message-bubble p-3! self-start ${
+                        chat.user === 'chatbot' ? 'n-bg-palette-neutral-bg-strong' : 'n-bg-palette-primary-bg-weak'
+                      }`}
+                    >
                     <div
                       className={`${
                         chat.isLoading && index === listMessages.length - 1 && chat.user === 'chatbot' ? 'loader' : ''
@@ -495,8 +565,21 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                         }
                       >
                         <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw] as any}>
-                          {chat.modes[chat.currentMode]?.message || ''}
+                          {currentMode?.message || ''}
                         </ReactMarkdown>
+                        {hasGraphMetadata && (
+                          <div
+                            style={{
+                              color: 'rgba(0,0,0,0.58)',
+                              fontSize: '0.86em',
+                              lineHeight: 1.65,
+                              marginTop: '0.65rem',
+                            }}
+                          >
+                            {currentMode?.graphEvidence && <div>文献证据：{currentMode.graphEvidence}</div>}
+                            {currentMode?.spatialPath && <div>空间路径：{currentMode.spatialPath}</div>}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div>
@@ -567,33 +650,34 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                           </Flex>
                         ))}
                     </div>
-                  </Widget>
+                    </Widget>
+                  </div>
                 </div>
               );
             })}
           </div>
         </Widget>
       </div>
-      <div className='n-bg-palette-neutral-bg-weak flex! gap-2.5 bottom-0 p-2.5 w-full'>
-        <form onSubmit={handleSubmit} className={`flex! gap-2.5 w-full ${!isFullScreen ? 'justify-between' : ''}`}>
-          <TextInput
-            className={`n-bg-palette-neutral-bg-default flex-grow-7 ${
-              isFullScreen ? 'w-[calc(100%-105px)]' : 'w-[70%]'
-            }`}
-            value={inputMessage}
-            isFluid
-            onChange={handleInputChange}
-            htmlAttributes={{
-              type: 'text',
-              'aria-label': 'chatbot-input',
-              name: 'chatbot-input',
-            }}
-          />
+      <div className='chatbot-input-bar n-bg-palette-neutral-bg-weak flex! gap-2.5 bottom-0 p-2.5'>
+        <form onSubmit={handleSubmit} className='chatbot-input-form flex! gap-2.5'>
+          <div className='chatbot-input-wrapper'>
+            <TextInput
+              className='chatbot-text-input n-bg-palette-neutral-bg-default'
+              value={inputMessage}
+              isFluid
+              onChange={handleInputChange}
+              htmlAttributes={{
+                type: 'text',
+                'aria-label': 'chatbot-input',
+                name: 'chatbot-input',
+              }}
+            />
+          </div>
           <SpotlightTarget id='chatbtn' hasPulse={true} indicatorVariant='border'>
             <ButtonWithToolTip
-              label='Q&A Button'
+              label='问答按钮'
               placement='top'
-              text={`Ask a question.`}
+              text={'提出问题'}
               type='submit'
               disabled={loading || !connectionStatus}
               size='medium'
@@ -618,10 +702,10 @@ const Chatbot: FC<ChatbotProps> = (props) => {
             <IconButton
               size='large'
               htmlAttributes={{
-                title: 'download chat info',
+                title: '下载对话信息',
               }}
               isClean
-              ariaLabel='download chat info'
+              ariaLabel='下载对话信息'
               isDisabled={metricsLoading || infoLoading}
               onClick={() => {
                 downloadClickHandler(
@@ -650,9 +734,9 @@ const Chatbot: FC<ChatbotProps> = (props) => {
             <IconButton
               size='large'
               htmlAttributes={{
-                title: 'close pop up',
+                title: '关闭弹窗',
               }}
-              ariaLabel='close pop up'
+              ariaLabel='关闭弹窗'
               isClean
               onClick={() => setShowInfoModal(false)}
             >

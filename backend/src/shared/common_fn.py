@@ -193,6 +193,9 @@ def load_embedding_model(embedding_provider: str, embedding_model_name: str):
         },
     }
 
+    embedding_provider = embedding_provider or get_value_from_env("EMBEDDING_PROVIDER", "sentence-transformer")
+    embedding_model_name = embedding_model_name or get_value_from_env("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+
     provider = embedding_provider.lower()
     model = embedding_model_name
 

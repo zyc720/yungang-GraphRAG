@@ -154,6 +154,65 @@
   scrollbar-gutter: stable;
 }
 
+.chat-message-list {
+  width: 100%;
+  min-width: 0;
+}
+
+.chat-message-row {
+  width: 100%;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.chat-message-body {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.chat-message-body--compact {
+  flex: 0 1 320px;
+  max-width: 320px;
+}
+
+.chat-message-bubble {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.chat-message-bubble .ndl-widget-content,
+.chat-message-bubble .ndl-widget-content > div {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.chatbot-input-bar {
+  width: 100%;
+  min-width: 0;
+}
+
+.chatbot-input-form {
+  width: 100%;
+  min-width: 0;
+}
+
+.chatbot-input-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.chatbot-text-input,
+.chatbot-text-input > *,
+.chatbot-text-input input {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
 
 .connectionmodal__input {
   width: 48.5%;
@@ -393,13 +452,13 @@
 .layout-wrapper {
   display: grid;
   grid-template-rows: auto;
-  grid-template-columns: 64px 1fr minmax(min-content,4fr) 1.1fr 64px;
+  grid-template-columns: 64px 1fr minmax(min-content,4fr) 2.2fr 64px;
   max-height: calc(100vh - 58px);
   max-width: 100%;
 }
 
 .layout-wrapper.drawerdropzoneclosed {
-  grid-template-columns: 64px 4fr 1.1fr 64px;
+  grid-template-columns: 64px 4fr 2.2fr 64px;
 
 }
 
@@ -421,14 +480,14 @@
 
 @media screen and (min-width:1025px) and (max-width:1440px){
   .layout-wrapper{
-    grid-template-columns: 64px 1fr minmax(min-content,4fr) minmax(min-content,2fr) 64px;
+    grid-template-columns: 64px 1fr minmax(min-content,4fr) minmax(min-content,2.5fr) 64px;
 
     }
 }
 
 @media screen and (min-width:1536px) and (max-width:2560px) {
   .layout-wrapper {
-    grid-template-columns: 64px 1fr minmax(min-content, 6.5fr) minmax(max-content, 1fr) 64px;
+    grid-template-columns: 64px 1fr minmax(min-content, 6.5fr) minmax(max-content, 1.7fr) 64px;
 
   }
 }
@@ -495,4 +554,3 @@
   animation: highlightAnimation 1.5s ease-in-out;
   border: 2px solid rgb(var(--theme-palette-primary-bg-strong));
 }
-

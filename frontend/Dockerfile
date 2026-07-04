@@ -1,7 +1,8 @@
 # Step 1: Build the React application
-FROM node:20 AS build
+ARG REGISTRY_PREFIX=
+FROM ${REGISTRY_PREFIX}node:20 AS build
 
-ARG VITE_BACKEND_API_URL="http://localhost:8000"
+ARG VITE_BACKEND_API_URL="/api"
 ARG VITE_REACT_APP_SOURCES=""
 ARG VITE_LLM_MODELS=""
 ARG VITE_GOOGLE_CLIENT_ID=""
@@ -45,7 +46,7 @@ RUN VITE_BACKEND_API_URL=$VITE_BACKEND_API_URL \
     yarn run build
 
 # Step 2: Serve the application using Nginx
-FROM nginx:alpine
+FROM ${REGISTRY_PREFIX}nginx:alpine
 ARG DEPLOYMENT_ENV="local"
 ENV DEPLOYMENT_ENV=$DEPLOYMENT_ENV
 COPY --from=build /app/dist /usr/share/nginx/html

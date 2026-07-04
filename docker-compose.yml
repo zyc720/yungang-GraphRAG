@@ -5,6 +5,10 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        - REGISTRY_PREFIX=${REGISTRY_PREFIX-}
+        - HF_ENDPOINT=${HF_ENDPOINT-}
+        - SKIP_NLTK=${SKIP_NLTK-true}
     volumes:
       - ./backend:/code
       - ~/.config/gcloud:/root/.config/gcloud:ro
@@ -14,7 +18,7 @@ services:
       - KNN_MIN_SCORE=${KNN_MIN_SCORE-0.94}
       - IS_EMBEDDING=${IS_EMBEDDING-true}
       - GCP_LOG_METRICS_ENABLED=${GCP_LOG_METRICS_ENABLED-False}
-      - UPDATE_GRAPH_CHUNKS_PROCESSED=${UPDATE_GRAPH_CHUNKS_PROCESSED-20}
+      - UPDATE_GRAPH_CHUNKS_PROCESSED=1
       - ENTITY_EMBEDDING=${ENTITY_EMBEDDING-False}
       - GCS_FILE_CACHE=${GCS_FILE_CACHE-False}
       - LLM_MODEL_CONFIG_OPENAI_GPT_5_5=${LLM_MODEL_CONFIG_OPENAI_GPT_5_5-}
@@ -44,6 +48,7 @@ services:
       - GOOGLE_APPLICATION_CREDENTIALS=/root/.config/gcloud/application_default_credentials.json
       - GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT-}
     container_name: backend
+    command: ["uvicorn", "score:app", "--host", "0.0.0.0", "--port", "8000"]
     extra_hosts:
       - host.docker.internal:host-gateway
     ports:
@@ -58,7 +63,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_BACKEND_API_URL=${VITE_BACKEND_API_URL-http://localhost:8000}
+        - REGISTRY_PREFIX=${REGISTRY_PREFIX-}
+        - VITE_BACKEND_API_URL=${VITE_BACKEND_API_URL-/api}
         - VITE_REACT_APP_SOURCES=${VITE_REACT_APP_SOURCES-local,wiki,s3}
         - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID-}
         - VITE_BLOOM_URL=${VITE_BLOOM_URL-https://workspace-preview.neo4j.io/workspace/explore?connectURL={CONNECT_URL}&search=Show+me+a+graph&featureGenAISuggestions=true&featureGenAISuggestionsInternal=true}

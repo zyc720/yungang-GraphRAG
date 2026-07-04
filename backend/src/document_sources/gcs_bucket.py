@@ -39,8 +39,7 @@ def ensure_nltk_resources():
         try:
             nltk.data.find(f"{res_type}/{res}")
         except LookupError:
-            logger.info("NLTK resource '%s' not found; downloading to %s", res, download_dir)
-            nltk.download(res, download_dir=download_dir)
+            logger.warning("NLTK resource '%s' not found; skipping download in offline startup.", res)
 
 def get_gcs_bucket_files_info(gcs_project_id, gcs_bucket_name, gcs_bucket_folder, creds):
     """

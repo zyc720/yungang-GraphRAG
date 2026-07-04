@@ -17,7 +17,7 @@ nltk.data.path.append(os.path.expanduser("~/.nltk_data"))
 try:
     nltk.data.find("tokenizers/punkt")
 except LookupError:
-    nltk.download("punkt", download_dir=os.path.expanduser("~/.nltk_data"))
+    logging.warning("NLTK resource 'punkt' is not available; skipping download during startup.")
     
 
 def get_ragas_metrics(question: str, context: list, answer: list, model: str, embedding_provider: str, embedding_model: str):

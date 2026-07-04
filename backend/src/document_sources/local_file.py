@@ -53,13 +53,13 @@ def load_document_content(file_path):
     if file_extension == ".txt":
         encoding = detect_encoding(file_path)
         logging.info("Detected encoding for text file: %s", encoding)
-        if encoding.lower() == "utf-8":
-            loader = UnstructuredFileLoader(file_path, mode="elements", autodetect_encoding=True)
-            return loader, encoding_flag
+        # Use ListLoader for all txt files to avoid spaCy download
+        # (which may be unreachable from some regions).
         with open(file_path, encoding=encoding, errors="replace") as f:
             content = f.read()
-        loader = ListLoader([Document(page_content=content, metadata={"source": file_path})])
-        encoding_flag = True
+        loader = ListLoader([Document(page_content=content, metadata={"source": str(file_path), "filename": Path(file_path).name})])
+        if encoding.lower() != "utf-8":
+            encoding_flag = True
         return loader, encoding_flag
     loader = UnstructuredFileLoader(file_path, mode="elements", autodetect_encoding=True)
     return loader, encoding_flag
@@ -86,7 +86,7 @@ def get_documents_from_file_by_path(file_path, file_name):
     try:
         loader, encoding_flag = load_document_content(file_path)
         file_extension = file_path.suffix.lower()
-        if file_extension == ".pdf" or (file_extension == ".txt" and encoding_flag):
+        if file_extension == ".pdf" or file_extension == ".txt":
             pages = loader.load()
         else:
             unstructured_pages = loader.load()

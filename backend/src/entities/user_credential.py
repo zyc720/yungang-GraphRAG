@@ -1,6 +1,11 @@
+import os
+
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 from typing import Optional
 from fastapi import Form, HTTPException
+
+load_dotenv()
 
 class Neo4jCredentials(BaseModel):
     """
@@ -50,9 +55,9 @@ async def get_neo4j_credentials(
         HTTPException: If validation fails
     """
     return Neo4jCredentials(
-        uri=uri,
-        userName=userName,
-        password=password,
-        database=database,
+        uri=uri or os.getenv("NEO4J_URI"),
+        userName=userName or os.getenv("NEO4J_USERNAME"),
+        password=password or os.getenv("NEO4J_PASSWORD"),
+        database=database or os.getenv("NEO4J_DATABASE", "neo4j"),
         email=email
     )

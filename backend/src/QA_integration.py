@@ -1,6 +1,7 @@
 import json
 import time
 import logging
+import re
 
 import threading
 from datetime import datetime
@@ -227,10 +228,15 @@ def format_documents(documents, model,chat_mode_settings):
 
 def get_clean_text(msg):
     if isinstance(msg.content, str):
-        return msg.content
-    return msg.additional_kwargs.get("text", "") or "".join(
-        [p.get("text", "") for p in msg.content if isinstance(p, dict)]
-    )
+        text = msg.content
+    else:
+        text = msg.additional_kwargs.get("text", "") or "".join(
+            [p.get("text", "") for p in msg.content if isinstance(p, dict)]
+        )
+
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"</?think>", "", text, flags=re.IGNORECASE)
+    return text.strip()
     
 def process_documents(docs, question, messages, llm, model,chat_mode_settings):
     start_time = time.time()

@@ -29,7 +29,7 @@ from src.document_sources.youtube import get_documents_from_youtube, get_youtube
 from src.entities.source_node import sourceNode
 from src.graph_query import get_graphDB_driver
 from src.graphDB_dataAccess import graphDBdataAccess
-from src.llm import get_graph_from_llm
+from src.llm import get_graph_from_llm, normalize_chunks_to_combine
 from src.make_relationships import (
     create_chunk_embeddings, create_chunk_vector_index, create_relation_between_chunks,
     execute_graph_query, merge_relationship_between_chunk_and_entites
@@ -43,10 +43,12 @@ from src.shared.constants import (
     DELETE_ENTITIES_AND_START_FROM_BEGINNING, QUERY_TO_DELETE_EXISTING_ENTITIES,
     QUERY_TO_GET_CHUNKS, QUERY_TO_GET_LAST_PROCESSED_CHUNK_POSITION,
     QUERY_TO_GET_LAST_PROCESSED_CHUNK_WITHOUT_ENTITY, QUERY_TO_GET_NODES_AND_RELATIONS_OF_A_DOCUMENT,
-    START_FROM_BEGINNING, START_FROM_LAST_PROCESSED_POSITION
+    QUERY_TO_GET_CHUNKS_WITHOUT_ENTITY, START_FROM_BEGINNING, START_FROM_LAST_PROCESSED_POSITION
 )
 from src.shared.llm_graph_builder_exception import LLMGraphBuilderException
 from src.shared.schema_extraction import schema_extraction_from_text
+from yungang.normalization import is_yungang_preset_nodes, normalize_yungang_graph_documents
+from yungang.relation_verification import verify_yungang_graph_documents
 
 from langchain_community.document_loaders import WebBaseLoader
 
@@ -497,6 +499,12 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
   logging.info(f'Time taken to create list chunkids with chunk document: {elapsed_get_chunkId_chunkDoc_list:.2f} seconds')
   uri_latency["create_list_chunk_and_document"] = f'{elapsed_get_chunkId_chunkDoc_list:.2f}'
   uri_latency["total_chunks"] = total_chunks
+  uri_latency["selected_chunks"] = len(chunkId_chunkDoc_list)
+  if total_chunks > 0 and len(chunkId_chunkDoc_list) == 0:
+    raise LLMGraphBuilderException(
+      f"No chunks were selected for graph extraction from {params.file_name}. "
+      "Please retry from beginning or delete existing entities and start again."
+    )
 
   start_status_document_node = time.time()
   result = graphDb_data_Access.get_current_status_document_node(params.file_name)
@@ -515,6 +523,7 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
       status = "Processing"
       obj_source_node.file_name = params.file_name.strip() if isinstance(params.file_name, str) else params.file_name
       obj_source_node.status = status
+      obj_source_node.error_message = ""
       obj_source_node.total_chunks = total_chunks
       obj_source_node.model = params.model
       obj_source_node.embedding_model = params.embedding_model
@@ -522,6 +531,8 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
           node_count = result[0]['nodeCount']
           rel_count = result[0]['relationshipCount']
           select_chunks_with_retry = result[0]['processed_chunk']
+          if len(chunkId_chunkDoc_list) == total_chunks:
+            select_chunks_with_retry = 0
       obj_source_node.processed_chunk = 0+select_chunks_with_retry
       logging.info(params.file_name)
       logging.info(obj_source_node)
@@ -537,7 +548,16 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
       uri_latency["update_source_node"] = f'{elapsed_update_source_node:.2f}'
 
       logging.info('Update the status as Processing')
+      chunks_to_combine = normalize_chunks_to_combine(params.chunks_to_combine)
       update_graph_chunk_processed = get_value_from_env("UPDATE_GRAPH_CHUNKS_PROCESSED",20,"int")
+      update_graph_chunk_processed = max(1, update_graph_chunk_processed or 0)
+      if update_graph_chunk_processed < chunks_to_combine:
+        logging.info(
+          "Increasing UPDATE_GRAPH_CHUNKS_PROCESSED from %s to chunks_to_combine=%s so progress updates align with LLM extraction batches",
+          update_graph_chunk_processed,
+          chunks_to_combine,
+        )
+        update_graph_chunk_processed = chunks_to_combine
       # selected_chunks = []
       is_cancelled_status = False
       job_status = "Completed"
@@ -558,7 +578,7 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
           break
         else:
           processing_chunks_start_time = time.time()
-          node_count,rel_count,latency_processed_chunk,token_usage = await processing_chunks(selected_chunks,graph,credentials,params.file_name,params.model,params.allowedNodes,params.allowedRelationship,params.chunks_to_combine,node_count, rel_count, params.additional_instructions, params.embedding_provider, params.embedding_model)
+          node_count,rel_count,latency_processed_chunk,token_usage = await processing_chunks(selected_chunks,graph,credentials,params.file_name,params.model,params.allowedNodes,params.allowedRelationship,chunks_to_combine,node_count, rel_count, params.additional_instructions, params.embedding_provider, params.embedding_model)
           logging.info("Token used in processing chunks: %s", token_usage)
           tokens_per_file += token_usage
           logging.info("Total token used per file: %s", tokens_per_file)
@@ -616,6 +636,8 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
       obj_source_node = sourceNode()
       obj_source_node.file_name = params.file_name.strip() if isinstance(params.file_name, str) else params.file_name
       obj_source_node.status = job_status
+      if job_status == "Completed":
+        obj_source_node.error_message = ""
       obj_source_node.processing_time = processed_time
       obj_source_node.token_usage = tokens_per_file
 
@@ -627,12 +649,13 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
 
       # merged_file_path have value only when file uploaded from local
       
-      if is_uploaded_from_local and not bool(is_cancelled_status):
-        if GCS_FILE_CACHE:
-          folder_name = create_gcs_bucket_folder_name_hashed(credentials.uri, params.file_name)
-          delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,params.file_name)
-        else:
-          delete_uploaded_local_file(merged_file_path, params.file_name)  
+      # Skip deletion to keep source files for repeated testing.
+      # if is_uploaded_from_local and not bool(is_cancelled_status):
+      #   if GCS_FILE_CACHE:
+      #     folder_name = create_gcs_bucket_folder_name_hashed(credentials.uri, params.file_name)
+      #     delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,params.file_name)
+      #   else:
+      #     delete_uploaded_local_file(merged_file_path, params.file_name)  
       processing_source_func = time.time() - processing_source_start_time
       logging.info(f"Time taken to processing source function completed in {processing_source_func:.2f} seconds for file name {params.file_name}")  
       uri_latency["Processed_source"] = f'{processing_source_func:.2f}'
@@ -684,6 +707,9 @@ async def processing_chunks(chunkId_chunkDoc_list,graph,credentials,file_name,mo
   latency_processing_chunk["entity_extraction"] = f'{elapsed_entity_extraction:.2f}'
   
   cleaned_graph_documents = handle_backticks_nodes_relationship_id_type(graph_documents)
+  if is_yungang_preset_nodes(allowedNodes):
+    cleaned_graph_documents = normalize_yungang_graph_documents(cleaned_graph_documents)
+    cleaned_graph_documents = verify_yungang_graph_documents(cleaned_graph_documents, model=model)
   
   start_save_graphDocuments = time.time()
   save_graphDocuments_in_neo4j(graph, cleaned_graph_documents)
@@ -707,6 +733,15 @@ async def processing_chunks(chunkId_chunkDoc_list,graph,credentials,file_name,mo
   rel_count = count_response[file_name].get('relationshipCount',"0")
   return node_count,rel_count,latency_processing_chunk,token_usage
 
+def _chunk_rows_to_document_list(chunks):
+  chunkId_chunkDoc_list = []
+  for chunk in chunks:
+    if not chunk.get('id') or not chunk.get('text'):
+      continue
+    chunk_doc = Document(page_content=chunk['text'], metadata={'id': chunk['id'], 'position': chunk.get('position')})
+    chunkId_chunkDoc_list.append({'chunk_id': chunk['id'], 'chunk_doc': chunk_doc})
+  return chunkId_chunkDoc_list
+
 def get_chunkId_chunkDoc_list(graph, file_name, pages, token_chunk_size, chunk_overlap, retry_condition, email):
   """
   Get chunk IDs and corresponding document chunks for a file.
@@ -725,14 +760,11 @@ def get_chunkId_chunkDoc_list(graph, file_name, pages, token_chunk_size, chunk_o
   """
   if retry_condition in ["", None] or retry_condition not in [DELETE_ENTITIES_AND_START_FROM_BEGINNING, START_FROM_LAST_PROCESSED_POSITION]:
     logging.info("Break down file into chunks")
-    bad_chars = ['"', "\n", "'"]
+    bad_chars = ['"', "'"]
     for i in range(0,len(pages)):
       text = pages[i].page_content
       for j in bad_chars:
-        if j == '\n':
-          text = text.replace(j, ' ')
-        else:
-          text = text.replace(j, '')
+        text = text.replace(j, '')
       pages[i]=Document(page_content=str(text), metadata=pages[i].metadata)
     create_chunks_obj = CreateChunksofDocument(pages, graph)
     chunks = create_chunks_obj.split_file_into_chunks(token_chunk_size, chunk_overlap, email)
@@ -740,18 +772,25 @@ def get_chunkId_chunkDoc_list(graph, file_name, pages, token_chunk_size, chunk_o
     return len(chunks), chunkId_chunkDoc_list
   
   else:  
-    chunkId_chunkDoc_list=[]
     chunks =  execute_graph_query(graph,QUERY_TO_GET_CHUNKS, params={"filename":file_name})
     
-    if chunks[0]['text'] is None or chunks[0]['text']=="" or not chunks :
+    if not chunks or chunks[0]['text'] is None or chunks[0]['text']=="" :
       raise LLMGraphBuilderException(f"Chunks are not created for {file_name}. Please re-upload file or reprocess the file with option Start From Beginning.")    
     else:
-      for chunk in chunks:
-        chunk_doc = Document(page_content=chunk['text'], metadata={'id':chunk['id'], 'position':chunk['position']})
-        chunkId_chunkDoc_list.append({'chunk_id': chunk['id'], 'chunk_doc': chunk_doc})
+      chunkId_chunkDoc_list = _chunk_rows_to_document_list(chunks)
       
       if retry_condition ==  START_FROM_LAST_PROCESSED_POSITION:
         logging.info("Retry : start_from_last_processed_position")
+        chunks_without_entity = execute_graph_query(graph, QUERY_TO_GET_CHUNKS_WITHOUT_ENTITY, params={"filename": file_name})
+        chunks_without_entity_list = _chunk_rows_to_document_list(chunks_without_entity)
+        if chunks_without_entity_list:
+          logging.info(
+            "Retry : found %s chunks without HAS_ENTITY relationships for %s",
+            len(chunks_without_entity_list),
+            file_name,
+          )
+          return len(chunks), chunks_without_entity_list
+
         starting_chunk = execute_graph_query(graph,QUERY_TO_GET_LAST_PROCESSED_CHUNK_POSITION, params={"filename":file_name})
         
         if starting_chunk and starting_chunk[0]["position"] < len(chunkId_chunkDoc_list):
@@ -1015,11 +1054,13 @@ def failed_file_process(uri,file_name, merged_file_path):
   Returns:
       None
   """
-  if GCS_FILE_CACHE:
-      folder_name = create_gcs_bucket_folder_name_hashed(uri,file_name)
-      copy_failed_file(BUCKET_UPLOAD_FILE, BUCKET_FAILED_FILE, folder_name, file_name)
-      time.sleep(5)
-      delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,file_name)
-  else:
-      logging.info(f'Deleted File Path: {merged_file_path} and Deleted File Name : {file_name}')
-      delete_uploaded_local_file(merged_file_path,file_name)
+  # Skip deletion to keep source files for repeated testing.
+  logging.info(f'Keeping file after failure (deletion skipped): {merged_file_path} / {file_name}')
+  # if GCS_FILE_CACHE:
+  #     folder_name = create_gcs_bucket_folder_name_hashed(uri,file_name)
+  #     copy_failed_file(BUCKET_UPLOAD_FILE, BUCKET_FAILED_FILE, folder_name, file_name)
+  #     time.sleep(5)
+  #     delete_file_from_gcs(BUCKET_UPLOAD_FILE,folder_name,file_name)
+  # else:
+  #     logging.info(f'Deleted File Path: {merged_file_path} and Deleted File Name : {file_name}')
+  #     delete_uploaded_local_file(merged_file_path,file_name)

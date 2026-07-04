@@ -10,15 +10,15 @@ export default function BreakDownPopOver({ file, isNodeCount = true }: { file: C
     <CustomPopOver Trigger={<InformationCircleIconOutline className='n-size-token-6' />}>
       {isNodeCount ? (
         <ul className='p-2!'>
-          <li>Chunk Nodes: {file.chunkNodeCount}</li>
-          <li>Entity Nodes: {file.entityNodeCount}</li>
-          {isGdsActive && <li>Community Nodes: {file.communityNodeCount}</li>}
+          <li>文本块节点: {file.chunkNodeCount}</li>
+          <li>实体节点: {file.entityNodeCount}</li>
+          {isGdsActive && <li>社区节点: {file.communityNodeCount}</li>}
         </ul>
       ) : (
         <ul className='p-2!'>
-          <li>Chunk Relations: {file.chunkRelCount}</li>
-          <li>Entity Relations: {file.entityEntityRelCount}</li>
-          {isGdsActive && <li>Community Relations: {file.communityRelCount}</li>}
+          <li>文本块关系: {file.chunkRelCount}</li>
+          <li>实体关系: {file.entityEntityRelCount}</li>
+          {isGdsActive && <li>社区关系: {file.communityRelCount}</li>}
         </ul>
       )}
     </CustomPopOver>
