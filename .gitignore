@@ -178,6 +178,10 @@ startupfrontend.sh
 /backend/local_model
 /crab
 
+# Private Yungang dictionary source and generated knowledge-base artifacts
+backend/Knowledge_lib/云冈石窟辞典.md
+backend/Knowledge_lib/output/
+
 # Yungang prototype: keep private data and generated artifacts out of git
 .env.*
 !.env.example
@@ -234,3 +238,4 @@ backend/model_cache/
 backend/embedding_cache/
 backend/embeddings/
 backend/vector_store/
+backend/outputs/mineru/

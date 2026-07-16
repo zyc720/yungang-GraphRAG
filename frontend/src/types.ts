@@ -130,6 +130,7 @@ export interface SideNavProps {
   isExpanded: boolean;
   position: 'left' | 'right';
   toggleDrawer: () => void;
+  showChatControls?: boolean;
   deleteOnClick?: () => void;
   setShowDrawerChatbot?: Dispatch<SetStateAction<boolean>>;
   showDrawerChatbot?: boolean;
@@ -247,6 +248,7 @@ export type ResponseMode = {
   metric_answer?: string;
   graphEvidence?: string;
   spatialPath?: string;
+  imagePath?: string;
 };
 export interface Messages {
   id: number;
@@ -271,6 +273,8 @@ export type ChatbotProps = {
   connectionStatus: boolean;
   isChatOnly?: boolean;
   isDeleteChatLoading: boolean;
+  suggestedQuestion?: string;
+  documentNames?: (string | undefined)[];
 };
 export interface WikipediaModalTypes extends Omit<S3ModalProps, ''> {}
 
@@ -1060,6 +1064,8 @@ export interface HeaderProp {
   deleteOnClick?: () => void;
   setOpenConnection?: Dispatch<SetStateAction<connectionState>>;
   showBackButton?: boolean;
+  navigationLabel?: string;
+  navigationPath?: string;
 }
 
 export type PatternOption = {

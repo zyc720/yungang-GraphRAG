@@ -57,6 +57,33 @@ def load_document_content(file_path):
         # (which may be unreachable from some regions).
         with open(file_path, encoding=encoding, errors="replace") as f:
             content = f.read()
+
+        # If the txt file contains a single URL, fetch the web page content instead.
+        trimmed = content.strip()
+        if trimmed.startswith(('http://', 'https://')) and '\n' not in trimmed:
+            try:
+                from langchain_community.document_loaders import WebBaseLoader
+                logging.info("Detected URL in txt file, fetching web page: %s", trimmed)
+                web_pages = WebBaseLoader(trimmed, verify_ssl=False).load()
+                if web_pages:
+                    fetched_content = '\n\n'.join(p.page_content for p in web_pages)
+                    loader = ListLoader([Document(
+                        page_content=fetched_content,
+                        metadata={"source": trimmed, "filename": Path(file_path).name}
+                    )])
+                    logging.info(
+                        "Fetched %d page(s) from URL, total content length: %d",
+                        len(web_pages), len(fetched_content),
+                    )
+                    return loader, encoding_flag
+                else:
+                    logging.warning("WebBaseLoader returned empty for URL: %s, falling back to raw content", trimmed)
+            except Exception as exc:
+                logging.warning(
+                    "Failed to fetch URL from txt file: %s, error: %s, falling back to raw content",
+                    trimmed, exc,
+                )
+
         loader = ListLoader([Document(page_content=content, metadata={"source": str(file_path), "filename": Path(file_path).name})])
         if encoding.lower() != "utf-8":
             encoding_flag = True

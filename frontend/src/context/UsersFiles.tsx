@@ -13,7 +13,7 @@ import {
   chatModeLables,
   getStoredSchema,
   llms,
-  PRODMODELS,
+  prodllms,
   chunkOverlap,
   chunksToCombine,
   tokenchunkSize,
@@ -31,14 +31,14 @@ const FileContextProvider: FC<FileContextProviderProps> = ({ children }) => {
   const chunkConfig = getChunkConfig();
   const persistedQueue = localStorage.getItem('waitingQueue');
   const selectedModel = localStorage.getItem('selectedModel');
-  const isProdDefaultModel = isProdEnv && selectedModel && PRODMODELS.includes(selectedModel);
+  const isProdDefaultModel = isProdEnv && selectedModel && prodllms.includes(selectedModel);
   const { userCredentials } = useCredentials();
   const [files, setFiles] = useState<(File | null)[] | []>([]);
   const [filesData, setFilesData] = useState<CustomFile[] | []>([]);
   const [queue, setQueue] = useState<Queue<CustomFile>>(
     new Queue(JSON.parse(persistedQueue ?? JSON.stringify({ queue: [] })).queue)
   );
-  const [model, setModel] = useState<string>(isProdDefaultModel ? selectedModel : isProdEnv ? PRODMODELS[0] : llms[0]);
+  const [model, setModel] = useState<string>(isProdDefaultModel ? selectedModel : isProdEnv ? prodllms[0] : llms[0]);
   const [graphType, setGraphType] = useState<string>('Knowledge Graph Entities');
   const [selectedNodes, setSelectedNodes] = useState<readonly OptionType[]>([]);
   const [selectedRels, setSelectedRels] = useState<readonly OptionType[]>([]);

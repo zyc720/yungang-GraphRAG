@@ -2,14 +2,14 @@
   "listMessages": [
     {
       "id": 2,
-      "modes":{
-        "graph+vector+fulltext":{
+      "modes": {
+        "graph_vector_fulltext": {
           "message": "欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。"
         }
       },
       "user": "chatbot",
       "datetime": "01/01/2024 00:00:00",
-      "currentMode":"graph+vector+fulltext"
+      "currentMode": "graph_vector_fulltext"
     }
   ]
 }

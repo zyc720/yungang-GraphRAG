@@ -4,6 +4,14 @@ import ButtonWithToolTip from '../UI/ButtonWithToolTip';
 import { IconButtonWithToolTip } from '../UI/IconButtonToolTip';
 import { buttonCaptions, tooltips } from '../../utils/Constants';
 
+const getActiveMessage = (chat: Messages) => {
+  if (chat.currentMode && chat.modes?.[chat.currentMode]) {
+    return chat.modes[chat.currentMode]?.message ?? '';
+  }
+  const firstMode = Object.keys(chat.modes ?? {})[0];
+  return firstMode ? (chat.modes[firstMode]?.message ?? '') : '';
+};
+
 export default function CommonActions({
   chat,
   detailsHandler,
@@ -39,7 +47,7 @@ export default function CommonActions({
         placement='top'
         clean
         text={chat.copying ? tooltips.copied : tooltips.copy}
-        onClick={() => copyHandler(chat.modes[chat.currentMode]?.message, chat.id)}
+        onClick={() => copyHandler(getActiveMessage(chat), chat.id)}
         disabled={chat.isTyping || chat.isLoading}
         aria-label='复制文本'
       >

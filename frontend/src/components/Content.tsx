@@ -91,7 +91,7 @@ const Content: React.FC<ContentProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPageCount, setTotalPageCount] = useState<number | null>(null);
   const [textChunks, setTextChunks] = useState<chunkdata[]>([]);
-  const [graphPreset, setGraphPreset] = useState<string>('default');
+  const [graphPreset, setGraphPreset] = useState<string>('yungang38');
   const [isGraphBtnMenuOpen, setIsGraphBtnMenuOpen] = useState<boolean>(false);
   const graphbtnRef = useRef<HTMLDivElement>(null);
   const chunksTextAbortController = useRef<AbortController>();
@@ -649,13 +649,12 @@ const Content: React.FC<ContentProps> = ({
         datetime: `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`,
         id: 2,
         modes: {
-          'graph+vector+fulltext': {
-            message:
-              '欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。',
+          [chatModeLables['graph+vector+fulltext']]: {
+            message: '欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。',
           },
         },
         user: 'chatbot',
-        currentMode: 'graph+vector+fulltext',
+        currentMode: chatModeLables['graph+vector+fulltext'],
       },
     ]);
     setchatModes([chatModeLables['graph+vector+fulltext']]);
@@ -851,6 +850,33 @@ const Content: React.FC<ContentProps> = ({
     setViewPoint('showSchemaView');
   };
 
+  const overviewStats = useMemo(
+    () => [
+      { label: '文献数量', value: filesData.length },
+      {
+        label: 'Chunk数量',
+        value: filesData.reduce((total, file) => total + (Number(file.chunkNodeCount) || 0), 0),
+      },
+      {
+        label: '实体数量',
+        value: filesData.reduce((total, file) => total + (Number(file.entityNodeCount) || 0), 0),
+      },
+      {
+        label: '关系数量',
+        value: filesData.reduce((total, file) => total + (Number(file.relationshipsCount) || 0), 0),
+      },
+      {
+        label: '图谱节点',
+        value: filesData.reduce((total, file) => total + (Number(file.nodesCount) || 0), 0),
+      },
+      {
+        label: '图谱边',
+        value: filesData.reduce((total, file) => total + (Number(file.relationshipsCount) || 0), 0),
+      },
+    ],
+    [filesData]
+  );
+
   return (
     <>
       <RetryConfirmationDialog
@@ -932,231 +958,252 @@ const Content: React.FC<ContentProps> = ({
         viewPoint={viewPoint}
         selectedRows={childRef.current?.getSelectedRows()}
       />
-      <div className={`n-bg-palette-neutral-bg-default main-content-wrapper`}>
-        <Flex
-          className='w-full absolute top-0'
-          alignItems='center'
-          justifyContent='space-between'
-          flexDirection='row'
-          flexWrap='wrap'
-        >
-          <div className='connectionstatus__container'>
-            <span className='h6 px-1'>Neo4j 连接 {isReadOnlyUser ? '（只读模式）' : ''}</span>
-            <Typography variant='body-medium'>
-              <DatabaseStatusIcon
-                isConnected={connectionStatus}
-                isGdsActive={isGdsActive}
-                uri={userCredentials?.uri}
-                database={userCredentials?.database}
-              />
-              <div className='pt-1 flex! gap-1 items-center'>
-                <div>{!hasSelections ? <StatusIndicator type='danger' /> : <StatusIndicator type='success' />}</div>
-                <div>
-                  {hasSelections ? (
-                    <span className='n-body-small'>
-                      {hasSelections} 个图谱模式已配置
-                      {hasSelections ? `（${selectedNodes.length} 个标签 + ${selectedRels.length} 个关系类型）` : ''}
-                    </span>
-                  ) : (
-                    <span className='n-body-small'>未配置图谱模式</span>
-                  )}
-                </div>
-              </div>
+      <div className='main-content-wrapper yungang-main'>
+        <section className='yungang-hero-panel'>
+          <div className='yungang-hero-copy'>
+            <span className='yungang-kicker'>Modern Museum Graph Builder</span>
+            <Typography variant='h2' className='yungang-hero-title'>
+              云冈第38窟知识图谱构建工作台
+            </Typography>
+            <Typography variant='body-medium' className='yungang-hero-text'>
+              面向石窟文献、Chunk 切分、实体关系抽取与 GraphRAG 问答验证的最小闭环。
             </Typography>
           </div>
-          <div className='enhancement-btn__wrapper'>
-            <ButtonWithToolTip
-              placement='top'
-              text={
-                !isAuthenticated && !SKIP_AUTH
-                  ? '请先登录'
-                  : !connectionStatus
-                    ? '请先连接到 Neo4j'
-                    : '增强图谱质量'
-              }
-              label='图谱增强设置'
-              className='mr-2!'
-              onClick={toggleEnhancementDialog}
-              disabled={!connectionStatus || isReadOnlyUser}
-              size={isTablet ? 'small' : 'medium'}
-              alwaysShowTooltip={true}
-            >
-              图谱设置
-            </ButtonWithToolTip>
-            {!connectionStatus ? (
-              <SpotlightTarget id='connectbutton' hasPulse={!connectDisabled} indicatorVariant='border'>
-                <ButtonWithToolTip
-                  text={connectDisabled ? '请先登录再进行连接' : buttonCaptions.connectToNeo4j}
-                  label={buttonCaptions.connectToNeo4j}
-                  disabled={connectDisabled}
-                  size={isTablet ? 'small' : 'medium'}
-                  className='mr-2!'
-                  onClick={() => setOpenConnection((prev) => ({ ...prev, openPopUp: true }))}
-                  alwaysShowTooltip={true}
-                >
-                  {buttonCaptions.connectToNeo4j}
-                </ButtonWithToolTip>
-              </SpotlightTarget>
-            ) : (
-              showDisconnectButton && (
-                <Button size={isTablet ? 'small' : 'medium'} className='mr-2.5' onClick={disconnect}>
-                  {buttonCaptions.disconnect}
-                </Button>
-              )
-            )}
+          <div className='yungang-graph-preview' aria-label='知识图谱预览缩略图'>
+            <div className='yungang-graph-preview__node node-a'></div>
+            <div className='yungang-graph-preview__node node-b'></div>
+            <div className='yungang-graph-preview__node node-c'></div>
+            <div className='yungang-graph-preview__node node-d'></div>
+            <div className='yungang-graph-preview__line line-a'></div>
+            <div className='yungang-graph-preview__line line-b'></div>
+            <div className='yungang-graph-preview__line line-c'></div>
           </div>
-        </Flex>
+        </section>
 
-        <FileTable
-          connectionStatus={connectionStatus}
-          setConnectionStatus={setConnectionStatus}
-          onInspect={useCallback((name) => {
-            setInspectedName(name);
-            setOpenGraphView(true);
-            setViewPoint('tableView');
-          }, [])}
-          onRetry={useCallback((id) => {
-            setRetryFile(id);
-            toggleRetryPopup();
-          }, [])}
-          onChunkView={useCallback(
-            async (name) => {
-              setDocumentName(name);
-              if (name != documentName) {
-                toggleChunkPopup();
-                if (totalPageCount) {
-                  setTotalPageCount(null);
-                }
-                setCurrentPage(1);
-                await getChunks(name, 1);
-              }
-            },
-            [documentName, totalPageCount]
-          )}
-          ref={childRef}
-          handleGenerateGraph={processWaitingFilesOnRefresh}
-        ></FileTable>
+        <section className='yungang-stats-grid'>
+          {overviewStats.map((stat) => (
+            <div className='yungang-stat-card' key={stat.label}>
+              <span>{stat.label}</span>
+              <strong>{stat.value.toLocaleString()}</strong>
+            </div>
+          ))}
+        </section>
 
-        <Flex className={`p-2.5  mt-1.5 absolute bottom-0 w-full`} justifyContent='space-between' flexDirection={'row'}>
-          <div>
-            <DropdownComponent
-              onSelect={handleDropdownChange}
-              options={llms ?? ['']}
-              placeholder='选择 LLM 模型'
-              defaultValue={model}
-              view='ContentView'
-              isDisabled={false}
-            />
-          </div>
-          <Flex flexDirection='row' gap='4' className='self-end mb-2.5' flexWrap='wrap'>
-            <label className='flex items-center gap-2 n-body-small'>
-              <span>图谱预设</span>
-              <select
-                value={graphPreset}
-                onChange={(event) => setGraphPreset(event.target.value)}
-                disabled={isReadOnlyUser || extractLoading}
-                className='border rounded px-2 py-1'
-                aria-label='图谱预设'
-              >
-                <option value='default'>默认</option>
-                <option value='yungang38'>云冈38</option>
-              </select>
-            </label>
-            <SpotlightTarget id='generategraphbtn'>
+        <section className='yungang-workbench-card'>
+          <div className='yungang-workbench-header'>
+            <div className='connectionstatus__container'>
+              <span className='h6 px-1'>文献管理与图谱构建 {isReadOnlyUser ? '（只读模式）' : ''}</span>
+              <Typography variant='body-medium'>
+                <DatabaseStatusIcon
+                  isConnected={connectionStatus}
+                  isGdsActive={isGdsActive}
+                  uri={userCredentials?.uri}
+                  database={userCredentials?.database}
+                />
+                <div className='pt-1 flex! gap-1 items-center'>
+                  <div>{!hasSelections ? <StatusIndicator type='danger' /> : <StatusIndicator type='success' />}</div>
+                  <div>
+                    {hasSelections ? (
+                      <span className='n-body-small'>
+                        {hasSelections} 个图谱模式已配置
+                        {hasSelections ? `（${selectedNodes.length} 个标签 + ${selectedRels.length} 个关系类型）` : ''}
+                      </span>
+                    ) : (
+                      <span className='n-body-small'>未配置图谱模式</span>
+                    )}
+                  </div>
+                </div>
+              </Typography>
+            </div>
+            <div className='enhancement-btn__wrapper'>
               <ButtonWithToolTip
-                text={!isAuthenticated && !SKIP_AUTH ? '请先登录' : tooltips.generateGraph}
                 placement='top'
-                label='生成图谱'
-                onClick={onClickHandler}
-                disabled={disableCheck || isReadOnlyUser}
-                className='mr-0.5'
+                text={
+                  !isAuthenticated && !SKIP_AUTH ? '请先登录' : !connectionStatus ? '请先连接到 Neo4j' : '增强图谱质量'
+                }
+                label='图谱增强设置'
+                className='mr-2!'
+                onClick={toggleEnhancementDialog}
+                disabled={!connectionStatus || isReadOnlyUser}
                 size={isTablet ? 'small' : 'medium'}
                 alwaysShowTooltip={true}
               >
-                {buttonCaptions.generateGraph}{' '}
-                {selectedfileslength && !disableCheck && newFilecheck ? `(${newFilecheck})` : ''}
+                图谱设置
               </ButtonWithToolTip>
-            </SpotlightTarget>
-            <ButtonWithToolTip
-              text={
-                !isAuthenticated && !SKIP_AUTH
-                  ? '请先登录'
-                  : !selectedfileslength
-                    ? '请选择要删除的文件'
-                    : `${selectedfileslength} ${tooltips.deleteSelectedFiles}`
-              }
-              placement='top'
-              onClick={() => setShowDeletePopUp(true)}
-              disabled={!selectedfileslength || isReadOnlyUser}
-              className='ml-0.5'
-              label='删除文件'
-              size={isTablet ? 'small' : 'medium'}
-              alwaysShowTooltip={true}
-            >
-              {buttonCaptions.deleteFiles}
-              {selectedfileslength != undefined && selectedfileslength > 0 && `(${selectedfileslength})`}
-            </ButtonWithToolTip>
-            <SpotlightTarget id='visualizegraphbtn'>
-              <Flex flexDirection='row' gap='0'>
+              {!connectionStatus ? (
+                <SpotlightTarget id='connectbutton' hasPulse={!connectDisabled} indicatorVariant='border'>
+                  <ButtonWithToolTip
+                    text={connectDisabled ? '请先登录再进行连接' : buttonCaptions.connectToNeo4j}
+                    label={buttonCaptions.connectToNeo4j}
+                    disabled={connectDisabled}
+                    size={isTablet ? 'small' : 'medium'}
+                    className='mr-2!'
+                    onClick={() => setOpenConnection((prev) => ({ ...prev, openPopUp: true }))}
+                    alwaysShowTooltip={true}
+                  >
+                    {buttonCaptions.connectToNeo4j}
+                  </ButtonWithToolTip>
+                </SpotlightTarget>
+              ) : (
+                showDisconnectButton && (
+                  <Button size={isTablet ? 'small' : 'medium'} className='mr-2.5' onClick={disconnect}>
+                    {buttonCaptions.disconnect}
+                  </Button>
+                )
+              )}
+            </div>
+          </div>
+
+          <div className='yungang-toolbar'>
+            <div className='yungang-toolbar__model'>
+              <DropdownComponent
+                onSelect={handleDropdownChange}
+                options={llms ?? ['']}
+                placeholder='选择 LLM 模型'
+                defaultValue={model}
+                view='ContentView'
+                isDisabled={false}
+              />
+              <label className='yungang-preset-select n-body-small'>
+                <span>图谱预设</span>
+                <select
+                  value={graphPreset}
+                  onChange={(event) => setGraphPreset(event.target.value)}
+                  disabled={isReadOnlyUser || extractLoading}
+                  aria-label='图谱预设'
+                >
+                  <option value='default'>默认</option>
+                  <option value='yungang38'>云冈38</option>
+                </select>
+              </label>
+            </div>
+            <Flex flexDirection='row' gap='4' className='yungang-toolbar__actions' flexWrap='wrap'>
+              <SpotlightTarget id='generategraphbtn'>
                 <ButtonWithToolTip
-                  text={
-                    !selectedfileslength || selectedfileslength === 0
-                      ? '请选择文件以预览图谱'
-                      : completedfileNo === 0
-                        ? '请选择已完成处理的文件以预览图谱'
-                        : `已选择 ${selectedfileslength} 个，${completedfileNo} 个文件可预览`
-                  }
-                  label='预览图谱'
-                  onClick={handleGraphView}
-                  alwaysShowTooltip={true}
-                  disabled={showGraphCheck}
-                  className='px-0! flex! items-center justify-between gap-4 graphbtn'
+                  text={!isAuthenticated && !SKIP_AUTH ? '请先登录' : tooltips.generateGraph}
+                  placement='top'
+                  label='生成图谱'
+                  onClick={onClickHandler}
+                  disabled={disableCheck || isReadOnlyUser}
+                  className='mr-0.5'
                   size={isTablet ? 'small' : 'medium'}
+                  alwaysShowTooltip={true}
                 >
-                  <span className='mx-2'>
-                    {buttonCaptions.showPreviewGraph}{' '}
-                    {selectedfileslength && completedfileNo ? `(${completedfileNo})` : ''}
-                  </span>
+                  {buttonCaptions.generateGraph}{' '}
+                  {selectedfileslength && !disableCheck && newFilecheck ? `(${newFilecheck})` : ''}
                 </ButtonWithToolTip>
-                <div
-                  className={`ndl-icon-btn ndl-clean dropdownbtn ${colorMode === 'dark' ? 'darktheme' : ''} ${
-                    isTablet ? 'small' : 'medium'
-                  }`}
-                  onClick={(e) => {
-                    setIsGraphBtnMenuOpen((old) => !old);
-                    e.stopPropagation();
-                  }}
-                  ref={graphbtnRef}
-                >
-                  {!isGraphBtnMenuOpen ? (
-                    <ChevronUpIconOutline className='n-size-token-5' />
-                  ) : (
-                    <ChevronDownIconOutline className='n-size-token-' />
-                  )}
-                </div>
-              </Flex>
-            </SpotlightTarget>
-            <Menu
-              placement='top-end-bottom-end'
-              isOpen={isGraphBtnMenuOpen}
-              anchorRef={graphbtnRef}
-              onClose={() => setIsGraphBtnMenuOpen(false)}
-            >
-              <Menu.Items
-                htmlAttributes={{
-                  id: 'default-menu',
-                }}
+              </SpotlightTarget>
+              <ButtonWithToolTip
+                text={
+                  !isAuthenticated && !SKIP_AUTH
+                    ? '请先登录'
+                    : !selectedfileslength
+                      ? '请选择要删除的文件'
+                      : `${selectedfileslength} ${tooltips.deleteSelectedFiles}`
+                }
+                placement='top'
+                onClick={() => setShowDeletePopUp(true)}
+                disabled={!selectedfileslength || isReadOnlyUser}
+                className='ml-0.5'
+                label='删除文件'
+                size={isTablet ? 'small' : 'medium'}
+                alwaysShowTooltip={true}
               >
-                <Menu.Item title='图谱模式' onClick={handleSchemaView} isDisabled={!connectionStatus} />
-                <Menu.Item
-                  title='在 Neo4j 中查看图谱'
-                  onClick={handleOpenGraphClick}
-                  isDisabled={!filesData.some((f) => f?.status === 'Completed')}
-                />
-              </Menu.Items>
-            </Menu>
-          </Flex>
-        </Flex>
+                {buttonCaptions.deleteFiles}
+                {selectedfileslength != undefined && selectedfileslength > 0 && `(${selectedfileslength})`}
+              </ButtonWithToolTip>
+              <SpotlightTarget id='visualizegraphbtn'>
+                <Flex flexDirection='row' gap='0'>
+                  <ButtonWithToolTip
+                    text={
+                      !selectedfileslength || selectedfileslength === 0
+                        ? '请选择文件以预览图谱'
+                        : completedfileNo === 0
+                          ? '请选择已完成处理的文件以预览图谱'
+                          : `已选择 ${selectedfileslength} 个，${completedfileNo} 个文件可预览`
+                    }
+                    label='预览图谱'
+                    onClick={handleGraphView}
+                    alwaysShowTooltip={true}
+                    disabled={showGraphCheck}
+                    className='px-0! flex! items-center justify-between gap-4 graphbtn'
+                    size={isTablet ? 'small' : 'medium'}
+                  >
+                    <span className='mx-2'>
+                      {buttonCaptions.showPreviewGraph}{' '}
+                      {selectedfileslength && completedfileNo ? `(${completedfileNo})` : ''}
+                    </span>
+                  </ButtonWithToolTip>
+                  <div
+                    className={`ndl-icon-btn ndl-clean dropdownbtn ${colorMode === 'dark' ? 'darktheme' : ''} ${
+                      isTablet ? 'small' : 'medium'
+                    }`}
+                    onClick={(e) => {
+                      setIsGraphBtnMenuOpen((old) => !old);
+                      e.stopPropagation();
+                    }}
+                    ref={graphbtnRef}
+                  >
+                    {!isGraphBtnMenuOpen ? (
+                      <ChevronUpIconOutline className='n-size-token-5' />
+                    ) : (
+                      <ChevronDownIconOutline className='n-size-token-' />
+                    )}
+                  </div>
+                </Flex>
+              </SpotlightTarget>
+              <Menu
+                placement='top-end-bottom-end'
+                isOpen={isGraphBtnMenuOpen}
+                anchorRef={graphbtnRef}
+                onClose={() => setIsGraphBtnMenuOpen(false)}
+              >
+                <Menu.Items
+                  htmlAttributes={{
+                    id: 'default-menu',
+                  }}
+                >
+                  <Menu.Item title='图谱模式' onClick={handleSchemaView} isDisabled={!connectionStatus} />
+                  <Menu.Item
+                    title='在 Neo4j 中查看图谱'
+                    onClick={handleOpenGraphClick}
+                    isDisabled={!filesData.some((f) => f?.status === 'Completed')}
+                  />
+                </Menu.Items>
+              </Menu>
+            </Flex>
+          </div>
+
+          <FileTable
+            connectionStatus={connectionStatus}
+            setConnectionStatus={setConnectionStatus}
+            onInspect={useCallback((name) => {
+              setInspectedName(name);
+              setOpenGraphView(true);
+              setViewPoint('tableView');
+            }, [])}
+            onRetry={useCallback((id) => {
+              setRetryFile(id);
+              toggleRetryPopup();
+            }, [])}
+            onChunkView={useCallback(
+              async (name) => {
+                setDocumentName(name);
+                if (name != documentName) {
+                  toggleChunkPopup();
+                  if (totalPageCount) {
+                    setTotalPageCount(null);
+                  }
+                  setCurrentPage(1);
+                  await getChunks(name, 1);
+                }
+              },
+              [documentName, totalPageCount]
+            )}
+            ref={childRef}
+            handleGenerateGraph={processWaitingFilesOnRefresh}
+          ></FileTable>
+        </section>
       </div>
     </>
   );

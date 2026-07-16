@@ -17,9 +17,8 @@ export default function ChatModesSwitch({
   currentMode: string;
   isFullScreen: boolean;
 }) {
-  const chatmodetoshow = chatModeReadableLables[currentMode].includes('+')
-    ? capitalizeWithPlus(chatModeReadableLables[currentMode])
-    : capitalize(chatModeReadableLables[currentMode]);
+  const readableMode = chatModeReadableLables[currentMode] ?? currentMode;
+  const chatmodetoshow = readableMode.includes('+') ? capitalizeWithPlus(readableMode) : capitalize(readableMode);
   return (
     <Flex flexDirection='row' gap='1' alignItems='center'>
       <IconButton

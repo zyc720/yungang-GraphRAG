@@ -55,19 +55,160 @@ if (typeof window !== 'undefined') {
 }
 const sessionId = sessionStorage.getItem('session_id') ?? '';
 
-const compactText = (value?: string) => (value ?? '').replace(/\s+/g, ' ').trim();
+const compactText = (value?: string) =>
+  (value ?? '')
+    .replace(/([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g, '$1$2')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const extractChineseEvidenceSnippet = (text: string) => {
+  const cleaned = text
+    .replace(/图\s*\d+\s*第38\s*窟[^\n]*/g, '')
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .filter((line) => /[\u4e00-\u9fff]/.test(line))
+    .join(' ');
+
+  return compactText(cleaned);
+};
+
+const normalizeEvidenceForOverlap = (value: string) =>
+  compactText(value)
+    .replace(/[：:]/g, '：')
+    .replace(/[，,。；;、\s]/g, '');
+
+const getEvidenceBody = (value: string) => {
+  const normalized = compactText(value);
+  const separatorIndex = normalized.indexOf('：');
+  return separatorIndex >= 0 ? normalized.slice(separatorIndex + 1) : normalized;
+};
+
+const getEvidenceUnits = (value: string) =>
+  getEvidenceBody(value)
+    .split(/[。！？；;]/)
+    .map((unit) => normalizeEvidenceForOverlap(unit))
+    .filter((unit) => unit.length >= 4);
+
+const filterOverlappingEvidence = (items: string[]) => {
+  const uniqueItems = Array.from(new Set(items.map((item) => compactText(item)).filter(Boolean)));
+  const sortedItems = [...uniqueItems].sort(
+    (left, right) =>
+      normalizeEvidenceForOverlap(getEvidenceBody(right)).length -
+      normalizeEvidenceForOverlap(getEvidenceBody(left)).length
+  );
+  const kept: string[] = [];
+  const keptEvidence = new Map<string, string[]>();
+
+  sortedItems.forEach((item) => {
+    const normalized = normalizeEvidenceForOverlap(getEvidenceBody(item));
+    if (!normalized) {
+      return;
+    }
+    const units = getEvidenceUnits(item);
+    const isCoveredByKept = Array.from(keptEvidence.entries()).some(
+      ([keptNormalized, keptUnits]) =>
+        keptNormalized.includes(normalized) || _evidenceUnitCoverage(units, keptNormalized, keptUnits) >= 0.9
+    );
+    if (isCoveredByKept) {
+      return;
+    }
+    kept.push(item);
+    keptEvidence.set(normalized, units);
+  });
+
+  return kept;
+};
+
+const _evidenceUnitCoverage = (units: string[], longerNormalized: string, longerUnits: string[]) => {
+  if (!units.length || !longerNormalized) {
+    return 0;
+  }
+  const coveredUnits = units.filter(
+    (unit) => longerNormalized.includes(unit) || longerUnits.some((keptUnit) => keptUnit.includes(unit))
+  ).length;
+  return coveredUnits / units.length;
+};
+
+const extractGraphLockedEvidence = (context: string) => {
+  const sectionMatch =
+    context.match(
+      /Source Chunks Extracting Direct Answer Candidates:\n([\s\S]*?)(?:\nSource Chunks Extracting The Matched Entity:|\nDocument end|$)/
+    ) || context.match(/Source Chunks Extracting The Matched Entity:\n([\s\S]*?)(?:\nDocument end|$)/);
+
+  if (!sectionMatch) {
+    return '';
+  }
+
+  const snippets = sectionMatch[1]
+    .split(/\n----\n/)
+    .map((block) => {
+      const match = block.match(/-\s*[^\n]*?\bsource=([^,\n]+).*?chunk_id=[^\n]+\n([\s\S]*)/);
+      if (!match) {
+        return '';
+      }
+      const source = compactText(match[1]);
+      const snippet = extractChineseEvidenceSnippet(match[2]);
+      if (!snippet) {
+        return '';
+      }
+      const evidence = source && source !== 'unknown' ? `${source}：${snippet}` : snippet;
+      return evidence;
+    })
+    .filter(Boolean);
+
+  const filteredSnippets = filterOverlappingEvidence(snippets).slice(0, 2);
+
+  return filteredSnippets.join('；');
+};
+
+const extractMatchedEntityImagePath = (context: string) => {
+  const sectionMatch = context.match(
+    /Matched Entity Image:\n([\s\S]*?)(?:\nDirect Relationships:|\nSource Chunks Extracting Direct Answer Candidates:|\nSource Chunks Extracting The Matched Entity:|\nDocument end|$)/
+  );
+  if (!sectionMatch) {
+    return '';
+  }
+
+  const imageMatch = sectionMatch[1].match(/image_path=([^,\n]+)/);
+  return compactText(imageMatch?.[1] ?? '');
+};
+
+const normalizeMatchedImageUrl = (path: string) => {
+  if (!path) {
+    return '';
+  }
+  if (/^(?:https?:)?\/\//.test(path) || path.startsWith('data:')) {
+    return path;
+  }
+
+  const normalizedPath = path
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '')
+    .replace(/^backend\//, '');
+  if (normalizedPath.startsWith('images/') || normalizedPath.startsWith('crops/')) {
+    return `/api/${normalizedPath}`;
+  }
+  return `/api/${normalizedPath}`;
+};
 
 const buildGraphEvidence = (contexts?: string, sources?: string[]) => {
   const normalizedContext = contexts ?? '';
+  const graphLockedEvidence = extractGraphLockedEvidence(normalizedContext);
+  if (graphLockedEvidence) {
+    return graphLockedEvidence;
+  }
+
   const documentMatches = Array.from(
-    normalizedContext.matchAll(
-      /This Document belongs to the source\s+([\s\S]*?)\nContent:\s*([\s\S]*?)\nDocument end/g
-    )
+    normalizedContext.matchAll(/This Document belongs to the source\s+([\s\S]*?)\nContent:\s*([\s\S]*?)\nDocument end/g)
   );
 
   const snippets = documentMatches
     .map((match) => {
       const source = compactText(match[1]);
+      if (/Knowledge Graph Entity Trace/i.test(source)) {
+        return '';
+      }
       const content = compactText(match[2]);
       if (!content) {
         return '';
@@ -86,8 +227,7 @@ const buildGraphEvidence = (contexts?: string, sources?: string[]) => {
     return sources.slice(0, 3).join('；');
   }
 
-  const fallback = compactText(normalizedContext);
-  return fallback ? (fallback.length > 180 ? `${fallback.slice(0, 180)}...` : fallback) : '';
+  return '';
 };
 
 const buildSpatialPath = (text: string) => {
@@ -104,6 +244,31 @@ const buildSpatialPath = (text: string) => {
   return Array.from(new Set(parts)).join(' > ');
 };
 
+const getActiveModeKey = (chat: Messages) => {
+  if (chat.currentMode && chat.modes?.[chat.currentMode]) {
+    return chat.currentMode;
+  }
+  return Object.keys(chat.modes ?? {})[0] ?? '';
+};
+
+const getActiveMode = (chat: Messages) => {
+  const activeModeKey = getActiveModeKey(chat);
+  return activeModeKey ? chat.modes?.[activeModeKey] : undefined;
+};
+
+const normalizeStringList = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item)).filter(Boolean);
+  }
+  if (value && typeof value === 'object') {
+    return Object.values(value)
+      .flat()
+      .map((item) => String(item))
+      .filter(Boolean);
+  }
+  return [];
+};
+
 const Chatbot: FC<ChatbotProps> = (props) => {
   const {
     messages: listMessages,
@@ -113,6 +278,8 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     connectionStatus,
     isChatOnly,
     isDeleteChatLoading,
+    suggestedQuestion,
+    documentNames,
   } = props;
   const [inputMessage, setInputMessage] = useState('');
   const [loading, setLoading] = useState<boolean>(isLoading);
@@ -152,13 +319,25 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     },
   });
 
-  let selectedFileNames: CustomFile[] = filesData.filter(
+  const selectedFileNames: CustomFile[] = filesData.filter(
     (f) => selectedRows.includes(f.id) && ['Completed'].includes(f.status)
   );
+  const scopedDocumentNames =
+    documentNames && documentNames.length
+      ? documentNames
+      : selectedFileNames.length
+        ? selectedFileNames.map((f) => f.name)
+        : undefined;
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputMessage(e.target.value);
   };
+
+  useEffect(() => {
+    if (suggestedQuestion) {
+      setInputMessage(suggestedQuestion);
+    }
+  }, [suggestedQuestion]);
 
   const saveInfoEntitites = (entities: Entity[]) => {
     setInfoEntities(entities);
@@ -282,13 +461,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     setListMessages((prev) => [...prev, chatbotMessage]);
     try {
       const apiCalls = chatModes.map((mode) =>
-        chatBotAPI(
-          submittedQuestion,
-          sessionId,
-          model,
-          mode,
-          selectedFileNames?.map((f) => f.name)
-        )
+        chatBotAPI(submittedQuestion, sessionId, model, mode, scopedDocumentNames)
       );
       setInputMessage('');
       const results = await Promise.allSettled(apiCalls);
@@ -297,36 +470,35 @@ const Chatbot: FC<ChatbotProps> = (props) => {
         if (result.status === 'fulfilled') {
           // @ts-ignore
           if (result.value.response.data.status === 'Success') {
-            const response = result.value.response.data.data;
-            const metricContexts = response.info?.metric_details?.contexts ?? '';
-            const sources = response.info.sources ?? [];
+            const response = result.value.response.data.data ?? {};
+            const responseInfo = response.info ?? {};
+            const metricDetails = responseInfo.metric_details ?? {};
+            const metricContexts = metricDetails.contexts ?? '';
+            const sources = normalizeStringList(responseInfo.sources);
+            const entities = normalizeStringList(responseInfo.entities);
+            const graphContext = normalizeStringList(responseInfo.context);
             const graphEvidence = buildGraphEvidence(metricContexts, sources);
+            const imagePath = normalizeMatchedImageUrl(extractMatchedEntityImagePath(metricContexts));
             const spatialPath = buildSpatialPath(
-              [
-                submittedQuestion,
-                response.message,
-                metricContexts,
-                Array.isArray(response.info.entities)
-                  ? response.info.entities.join(' ')
-                  : JSON.stringify(response.info.entities ?? {}),
-              ].join('\n')
+              [submittedQuestion, response.message, metricContexts, entities.join(' ')].join('\n')
             );
             const responseMode: ResponseMode = {
-              message: response.message,
+              message: response.message ?? '',
               sources,
-              model: response.info.model,
-              total_tokens: response.info.total_tokens,
-              response_time: response.info.response_time,
-              cypher_query: response.info.cypher_query,
-              graphonly_entities: response.info.context ?? [],
-              entities: response.info.entities ?? [],
-              nodeDetails: response.info.nodedetails,
-              error: response.info.error,
-              metric_question: response.info?.metric_details?.question ?? '',
-              metric_answer: response.info?.metric_details?.answer ?? '',
+              model: responseInfo.model,
+              total_tokens: responseInfo.total_tokens,
+              response_time: responseInfo.response_time,
+              cypher_query: responseInfo.cypher_query,
+              graphonly_entities: graphContext as [],
+              entities,
+              nodeDetails: responseInfo.nodedetails,
+              error: responseInfo.error,
+              metric_question: metricDetails.question ?? '',
+              metric_answer: metricDetails.answer ?? '',
               metric_contexts: metricContexts,
               graphEvidence,
               spatialPath,
+              imagePath,
             };
             if (index === 0) {
               simulateTypingEffect(chatbotMessageId, responseMode, mode, responseMode.message);
@@ -453,14 +625,17 @@ const Chatbot: FC<ChatbotProps> = (props) => {
   };
 
   const detailsHandler = useCallback((chat: Messages, previousActiveChat: Messages | null) => {
-    const currentMode = chat.modes[chat.currentMode];
+    const currentMode = getActiveMode(chat);
+    if (!currentMode) {
+      return;
+    }
     setModelModal(currentMode.model ?? '');
     setSourcesModal(currentMode.sources ?? []);
     setResponseTime(currentMode.response_time ?? 0);
     setTokensUsed(currentMode.total_tokens ?? 0);
     setcypherQuery(currentMode.cypher_query ?? '');
     setShowInfoModal(true);
-    setChatsMode(chat.currentMode ?? '');
+    setChatsMode(getActiveModeKey(chat));
     setgraphEntitites(currentMode.graphonly_entities ?? []);
     setEntitiesModal(currentMode.entities ?? []);
     setmessageError(currentMode.error ?? '');
@@ -487,7 +662,7 @@ const Chatbot: FC<ChatbotProps> = (props) => {
     if (chat.speaking) {
       handleCancel(chat.id);
     } else {
-      handleSpeak(chat.modes[chat.currentMode]?.message, chat.id);
+      handleSpeak(getActiveMode(chat)?.message ?? '', chat.id);
     }
   }, []);
 
@@ -507,9 +682,11 @@ const Chatbot: FC<ChatbotProps> = (props) => {
           <div className='chat-message-list flex! flex-col gap-4 gap-y-4'>
             {listMessages.map((chat, index) => {
               const messagechatModes = Object.keys(chat.modes);
-              const currentMode = chat.modes[chat.currentMode];
+              const activeModeKey = getActiveModeKey(chat);
+              const currentMode = getActiveMode(chat);
               const hasGraphMetadata = Boolean(
-                chat.user === 'chatbot' && (currentMode?.graphEvidence || currentMode?.spatialPath)
+                chat.user === 'chatbot' &&
+                (currentMode?.graphEvidence || currentMode?.spatialPath || currentMode?.imagePath)
               );
               return (
                 <div
@@ -552,77 +729,68 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                         chat.user === 'chatbot' ? 'n-bg-palette-neutral-bg-strong' : 'n-bg-palette-primary-bg-weak'
                       }`}
                     >
-                    <div
-                      className={`${
-                        chat.isLoading && index === listMessages.length - 1 && chat.user === 'chatbot' ? 'loader' : ''
-                      }`}
-                    >
                       <div
-                        className={
-                          !isFullScreen
-                            ? 'max-w-[250px] prose prose-sm sm:prose lg:prose-lg xl:prose-xl'
-                            : 'prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none'
-                        }
+                        className={`${
+                          chat.isLoading && index === listMessages.length - 1 && chat.user === 'chatbot' ? 'loader' : ''
+                        }`}
                       >
-                        <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw] as any}>
-                          {currentMode?.message || ''}
-                        </ReactMarkdown>
-                        {hasGraphMetadata && (
-                          <div
-                            style={{
-                              color: 'rgba(0,0,0,0.58)',
-                              fontSize: '0.86em',
-                              lineHeight: 1.65,
-                              marginTop: '0.65rem',
-                            }}
-                          >
-                            {currentMode?.graphEvidence && <div>文献证据：{currentMode.graphEvidence}</div>}
-                            {currentMode?.spatialPath && <div>空间路径：{currentMode.spatialPath}</div>}
-                          </div>
-                        )}
+                        <div
+                          className={
+                            !isFullScreen
+                              ? 'prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none'
+                              : 'prose prose-sm sm:prose lg:prose-lg xl:prose-xl max-w-none'
+                          }
+                        >
+                          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw] as any}>
+                            {currentMode?.message || ''}
+                          </ReactMarkdown>
+                          {hasGraphMetadata && (
+                            <div
+                              style={{
+                                color: 'rgba(0,0,0,0.58)',
+                                fontSize: '0.86em',
+                                lineHeight: 1.65,
+                                marginTop: '0.65rem',
+                              }}
+                            >
+                              {currentMode?.graphEvidence && <div>文献证据：{currentMode.graphEvidence}</div>}
+                              {currentMode?.spatialPath && <div>空间路径：{currentMode.spatialPath}</div>}
+                              {currentMode?.imagePath && (
+                                <img
+                                  src={currentMode.imagePath}
+                                  alt='匹配节点图像'
+                                  style={{
+                                    display: 'block',
+                                    marginTop: '0.6rem',
+                                    maxWidth: '100%',
+                                    maxHeight: '220px',
+                                    objectFit: 'contain',
+                                    borderRadius: '6px',
+                                    border: '1px solid rgba(0,0,0,0.12)',
+                                    background: '#fff',
+                                  }}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <div>
                       <div>
-                        <Typography variant='body-small' className='pt-2 font-bold'>
-                          {chat.datetime}
-                        </Typography>
-                      </div>
-                      {chat.user === 'chatbot' &&
-                        chat.id !== 2 &&
-                        !chat.isLoading &&
-                        !chat.isTyping &&
-                        (!isFullScreen ? (
-                          <Flex
-                            flexDirection='row'
-                            justifyContent={messagechatModes.length > 1 ? 'space-between' : 'unset'}
-                            alignItems='center'
-                          >
-                            <CommonActions
-                              chat={chat}
-                              copyHandler={handleCopy}
-                              detailsHandler={detailsHandler}
-                              listMessages={listMessages}
-                              speechHandler={speechHandler}
-                              activeChat={activeChat}
-                            ></CommonActions>
-                            {messagechatModes.length > 1 && (
-                              <ChatModesSwitch
-                                currentMode={chat.currentMode}
-                                switchToOtherMode={(index: number) => {
-                                  const modes = Object.keys(chat.modes);
-                                  const modeswtich = modes[index];
-                                  handleSwitchMode(chat.id, modeswtich);
-                                }}
-                                isFullScreen={false}
-                                currentModeIndex={messagechatModes.indexOf(chat.currentMode)}
-                                modescount={messagechatModes.length}
-                              />
-                            )}
-                          </Flex>
-                        ) : (
-                          <Flex flexDirection='row' justifyContent='space-between' alignItems='center'>
-                            <Flex flexDirection='row' justifyContent='space-between' alignItems='center'>
+                        <div>
+                          <Typography variant='body-small' className='pt-2 font-bold'>
+                            {chat.datetime}
+                          </Typography>
+                        </div>
+                        {chat.user === 'chatbot' &&
+                          chat.id !== 2 &&
+                          !chat.isLoading &&
+                          !chat.isTyping &&
+                          (!isFullScreen ? (
+                            <Flex
+                              flexDirection='row'
+                              justifyContent={messagechatModes.length > 1 ? 'space-between' : 'unset'}
+                              alignItems='center'
+                            >
                               <CommonActions
                                 chat={chat}
                                 copyHandler={handleCopy}
@@ -631,25 +799,50 @@ const Chatbot: FC<ChatbotProps> = (props) => {
                                 speechHandler={speechHandler}
                                 activeChat={activeChat}
                               ></CommonActions>
-                            </Flex>
-                            <Box>
                               {messagechatModes.length > 1 && (
                                 <ChatModesSwitch
-                                  currentMode={chat.currentMode}
+                                  currentMode={activeModeKey}
                                   switchToOtherMode={(index: number) => {
                                     const modes = Object.keys(chat.modes);
                                     const modeswtich = modes[index];
                                     handleSwitchMode(chat.id, modeswtich);
                                   }}
-                                  isFullScreen={isFullScreen}
-                                  currentModeIndex={messagechatModes.indexOf(chat.currentMode)}
+                                  isFullScreen={false}
+                                  currentModeIndex={messagechatModes.indexOf(activeModeKey)}
                                   modescount={messagechatModes.length}
                                 />
                               )}
-                            </Box>
-                          </Flex>
-                        ))}
-                    </div>
+                            </Flex>
+                          ) : (
+                            <Flex flexDirection='row' justifyContent='space-between' alignItems='center'>
+                              <Flex flexDirection='row' justifyContent='space-between' alignItems='center'>
+                                <CommonActions
+                                  chat={chat}
+                                  copyHandler={handleCopy}
+                                  detailsHandler={detailsHandler}
+                                  listMessages={listMessages}
+                                  speechHandler={speechHandler}
+                                  activeChat={activeChat}
+                                ></CommonActions>
+                              </Flex>
+                              <Box>
+                                {messagechatModes.length > 1 && (
+                                  <ChatModesSwitch
+                                    currentMode={activeModeKey}
+                                    switchToOtherMode={(index: number) => {
+                                      const modes = Object.keys(chat.modes);
+                                      const modeswtich = modes[index];
+                                      handleSwitchMode(chat.id, modeswtich);
+                                    }}
+                                    isFullScreen={isFullScreen}
+                                    currentModeIndex={messagechatModes.indexOf(activeModeKey)}
+                                    modescount={messagechatModes.length}
+                                  />
+                                )}
+                              </Box>
+                            </Flex>
+                          ))}
+                      </div>
                     </Widget>
                   </div>
                 </div>

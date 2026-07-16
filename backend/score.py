@@ -13,12 +13,15 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 from fastapi_health import health
 from google.oauth2.credentials import Credentials
 from langchain_neo4j import Neo4jGraph
 from sse_starlette.sse import EventSourceResponse
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"), override=False)
 
 from src.QA_integration import QA_RAG, clear_chat_history
 from src.api_response import create_api_response
@@ -44,17 +47,19 @@ from src.post_processing import create_entity_embedding, create_vector_fulltext_
 from src.ragas_eval import get_additional_metrics, get_ragas_metrics
 from src.shared.common_fn import formatted_time, get_value_from_env, get_remaining_token_limits, get_user_embedding_model, change_user_embedding_model
 from src.shared.llm_graph_builder_exception import LLMGraphBuilderException
+from yungang.graph_cleanup import cleanup_yungang_schema_drift
 from yungang.presets import get_extraction_preset
+from yungang.rag_quality_eval import run_yungang_rag_quality_eval
 from Secweb.XContentTypeOptions import XContentTypeOptions
 from Secweb.XFrameOptions import XFrame
-
-load_dotenv()
 
 logger = CustomLogger()
 CHUNK_DIR = os.path.join(os.path.dirname(__file__), "chunks")
 MERGED_DIR = os.path.join(os.path.dirname(__file__), "merged_files")
 PROJECT_FILES_DIR = os.path.join(os.path.dirname(__file__), "local_files")
 PROJECT_FILE_SOURCE = "project file"
+YUNGANG_RAG_EVAL_JOBS = {}
+YUNGANG_RAG_EVAL_STATE = {"current_task_id": None}
 
 
 def sanitize_filename(filename: str) -> str:
@@ -114,6 +119,11 @@ class CustomGZipMiddleware:
 
 
 app = FastAPI()
+BACKEND_ROOT = os.path.dirname(__file__)
+for route_path, directory_name in (("/images", "images"), ("/crops", "crops")):
+    static_dir = os.path.join(BACKEND_ROOT, directory_name)
+    if os.path.isdir(static_dir):
+        app.mount(route_path, StaticFiles(directory=static_dir), name=f"yungang_{directory_name}")
 app.add_middleware(XContentTypeOptions)
 app.add_middleware(XFrame, Option={'X-Frame-Options': 'DENY'})
 app.add_middleware(
@@ -215,14 +225,23 @@ async def extract_knowledge_graph_from_file(
     """Extract a knowledge graph from a file or URL source."""
     try:
         start_time = time.time()
+        extraction_model = get_value_from_env("GRAPH_EXTRACTION_MODEL", "", str)
+        if extraction_model:
+            logging.info(
+                "Using graph extraction model override: %s (requested model: %s)",
+                extraction_model,
+                params.model,
+            )
+            params.model = extraction_model
         graph = create_graph_database_connection(credentials)
         graphDb_data_Access = graphDBdataAccess(graph)
+        if (not params.preset or params.preset == "default") and params.file_name and "第38窟" in params.file_name:
+            params.preset = "yungang38"
+            logging.info("Auto-applied yungang38 extraction preset for file: %s", params.file_name)
         extraction_preset = get_extraction_preset(params.preset)
         if extraction_preset.name != "default":
-            if not params.allowedNodes:
-                params.allowedNodes = ",".join(extraction_preset.allowed_nodes)
-            if not params.allowedRelationship:
-                params.allowedRelationship = ",".join(extraction_preset.allowed_relationships)
+            params.allowedNodes = ",".join(extraction_preset.allowed_nodes)
+            params.allowedRelationship = ",".join(extraction_preset.allowed_relationships)
             preset_prompt = extraction_preset.extraction_prompt
             if params.additional_instructions:
                 params.additional_instructions = f"{preset_prompt}\n\n用户补充指令：\n{params.additional_instructions}"
@@ -525,6 +544,201 @@ async def chat_bot(
         return create_api_response(job_status, message=message, error=error_message,data=mode)
     finally:
         gc.collect()
+
+@app.post("/yungang/rag_quality_eval")
+async def yungang_rag_quality_eval(
+    credentials: Neo4jCredentials = Depends(get_neo4j_credentials),
+    model=Form(None),
+    mode=Form("graph+vector+fulltext"),
+    embedding_provider=Form(None),
+    embedding_model=Form(None),
+    max_items=Form(None),
+):
+    """Start a background batch evaluation for the Yungang GraphRAG chat flow."""
+    try:
+        current_task_id = YUNGANG_RAG_EVAL_STATE.get("current_task_id")
+        if current_task_id and current_task_id in YUNGANG_RAG_EVAL_JOBS:
+            existing_job = YUNGANG_RAG_EVAL_JOBS[current_task_id]
+            return create_api_response(
+                "Success",
+                data=existing_job,
+                message="Existing Yungang RAG evaluation task returned. Restart backend to run a new evaluation.",
+            )
+
+        task_id = f"yungang-rag-eval-{int(time.time())}-{len(YUNGANG_RAG_EVAL_JOBS) + 1}"
+        parsed_max_items = int(max_items) if str(max_items or "").strip() else None
+        YUNGANG_RAG_EVAL_JOBS[task_id] = {
+            "task_id": task_id,
+            "status": "running",
+            "phase": "queued",
+            "cancel_requested": False,
+            "completed": 0,
+            "total": 0,
+            "current_qa_id": "",
+            "started_at": formatted_time(datetime.now(timezone.utc)),
+            "elapsed_seconds": 0,
+            "result": None,
+            "error": "",
+        }
+        YUNGANG_RAG_EVAL_STATE["current_task_id"] = task_id
+        asyncio.create_task(
+            _run_yungang_rag_quality_eval_task(
+                task_id=task_id,
+                credentials=credentials,
+                model=model,
+                mode=mode,
+                embedding_provider=embedding_provider,
+                embedding_model=embedding_model,
+                max_items=parsed_max_items,
+            )
+        )
+        json_obj = {
+            "api_name": "yungang_rag_quality_eval",
+            "db_url": credentials.uri,
+            "userName": credentials.userName,
+            "database": credentials.database,
+            "model": model,
+            "mode": mode,
+            "task_id": task_id,
+            "logging_time": formatted_time(datetime.now(timezone.utc)),
+            "email": credentials.email,
+        }
+        logger.log_struct(json_obj, "INFO")
+        return create_api_response("Success", data=YUNGANG_RAG_EVAL_JOBS[task_id])
+    except Exception as e:
+        logging.exception(f"Exception in Yungang RAG quality evaluation: {e}")
+        return create_api_response(
+            "Failed",
+            message="Unable to run Yungang RAG quality evaluation",
+            error=str(e),
+        )
+    finally:
+        gc.collect()
+
+@app.get("/yungang/rag_quality_eval/{task_id}")
+async def get_yungang_rag_quality_eval_task(task_id: str):
+    """Get progress or final result for a Yungang GraphRAG evaluation task."""
+    job = YUNGANG_RAG_EVAL_JOBS.get(task_id)
+    if not job:
+        return create_api_response("Failed", message="Evaluation task not found", error=f"Unknown task_id: {task_id}")
+    return create_api_response("Success", data=job)
+
+@app.post("/yungang/rag_quality_eval/{task_id}/cancel")
+async def cancel_yungang_rag_quality_eval_task(task_id: str):
+    """Request cancellation for a running Yungang GraphRAG evaluation task."""
+    job = YUNGANG_RAG_EVAL_JOBS.get(task_id)
+    if not job:
+        return create_api_response("Failed", message="Evaluation task not found", error=f"Unknown task_id: {task_id}")
+    if job.get("status") in {"completed", "failed", "canceled"}:
+        return create_api_response("Success", data=job)
+
+    job["cancel_requested"] = True
+    job["status"] = "cancel_requested"
+    job["phase"] = "cancel_requested"
+    job["error"] = ""
+    return create_api_response("Success", data=job, message="Cancellation requested.")
+
+@app.post("/yungang/schema/cleanup")
+async def cleanup_yungang_schema(credentials: Neo4jCredentials = Depends(get_neo4j_credentials)):
+    """Normalize Yungang graph labels and relationship types back to the active whitelist."""
+    try:
+        graph = create_graph_database_connection(credentials)
+        result = await asyncio.to_thread(cleanup_yungang_schema_drift, graph)
+        return create_api_response("Success", data=result)
+    except Exception as e:
+        logging.exception(f"Exception in Yungang schema cleanup: {e}")
+        return create_api_response(
+            "Failed",
+            message="Unable to cleanup Yungang graph schema",
+            error=str(e),
+        )
+
+async def _run_yungang_rag_quality_eval_task(
+    task_id,
+    credentials,
+    model,
+    mode,
+    embedding_provider,
+    embedding_model,
+    max_items,
+):
+    start = time.time()
+
+    def update_progress(progress):
+        job = YUNGANG_RAG_EVAL_JOBS.get(task_id, {})
+        if job.get("cancel_requested"):
+            return
+        job.update(progress)
+        job["elapsed_seconds"] = round(time.time() - start, 2)
+
+    try:
+        graph = create_graph_database_connection(credentials)
+        def cancel_checker():
+            return bool(YUNGANG_RAG_EVAL_JOBS.get(task_id, {}).get("cancel_requested"))
+
+        result = await asyncio.to_thread(
+            run_yungang_rag_quality_eval,
+            graph=graph,
+            model=model,
+            mode=mode,
+            embedding_provider=embedding_provider,
+            embedding_model=embedding_model,
+            email=credentials.email,
+            uri=credentials.uri,
+            max_items=max_items,
+            progress_callback=update_progress,
+            cancel_checker=cancel_checker,
+        )
+        job = YUNGANG_RAG_EVAL_JOBS[task_id]
+        if job.get("cancel_requested") or result.get("canceled"):
+            job.update(
+                {
+                    "status": "canceled",
+                    "phase": "canceled",
+                    "elapsed_seconds": round(time.time() - start, 2),
+                    "result": result,
+                    "error": "",
+                    "cancel_requested": True,
+                }
+            )
+            if YUNGANG_RAG_EVAL_STATE.get("current_task_id") == task_id:
+                YUNGANG_RAG_EVAL_STATE["current_task_id"] = None
+            return
+        job.update(
+            {
+                "status": "completed",
+                "phase": "completed",
+                "completed": result.get("total_questions", job.get("completed", 0)),
+                "total": result.get("total_questions", job.get("total", 0)),
+                "elapsed_seconds": round(time.time() - start, 2),
+                "result": result,
+                "error": "",
+            }
+        )
+    except Exception as e:
+        logging.exception(f"Exception in Yungang RAG quality evaluation task {task_id}: {e}")
+        job = YUNGANG_RAG_EVAL_JOBS.get(task_id, {})
+        if job.get("cancel_requested"):
+            job.update(
+                {
+                    "status": "canceled",
+                    "phase": "canceled",
+                    "elapsed_seconds": round(time.time() - start, 2),
+                    "error": "",
+                    "cancel_requested": True,
+                }
+            )
+            if YUNGANG_RAG_EVAL_STATE.get("current_task_id") == task_id:
+                YUNGANG_RAG_EVAL_STATE["current_task_id"] = None
+            return
+        job.update(
+            {
+                "status": "failed",
+                "phase": "failed",
+                "elapsed_seconds": round(time.time() - start, 2),
+                "error": str(e),
+            }
+        )
 
 @app.post("/chunk_entities")
 async def chunk_entities(

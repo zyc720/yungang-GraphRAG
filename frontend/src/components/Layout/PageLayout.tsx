@@ -1,16 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import SideNav from './SideNav';
 import DrawerDropzone from './DrawerDropzone';
-import DrawerChatbot from './DrawerChatbot';
 import Content from '../Content';
-import { clearChatAPI } from '../../services/QnaAPI';
 import { useCredentials } from '../../context/UserCredentials';
 import { connectionState, OptionType } from '../../types';
-import { useMessageContext } from '../../context/UserMessages';
 import { useMediaQuery, Spotlight, SpotlightTour, useSpotlightContext } from '@neo4j-ndl/react';
 import { useFileContext } from '../../context/UsersFiles';
 import SchemaFromTextDialog from '../../components/Popups/GraphEnhancementDialog/EnitityExtraction/SchemaFromTextDialog';
-import useSpeechSynthesis from '../../hooks/useSpeech';
 import FallBackDialog from '../UI/FallBackDialog';
 import { envConnectionAPI } from '../../services/ConnectAPI';
 import { healthStatus } from '../../services/HealthStatus';
@@ -21,7 +17,6 @@ import { createDefaultFormData } from '../../API/Index';
 import LoadDBSchemaDialog from '../Popups/GraphEnhancementDialog/EnitityExtraction/LoadExistingSchema';
 import PredefinedSchemaDialog from '../Popups/GraphEnhancementDialog/EnitityExtraction/PredefinedSchemaDialog';
 import { SKIP_AUTH } from '../../utils/Constants';
-import { useNavigate } from 'react-router';
 import { deduplicateByFullPattern, deduplicateNodeByValue, fetchAndStoreEmbeddingSettings } from '../../utils/Utils';
 import DataImporterSchemaDialog from '../Popups/GraphEnhancementDialog/EnitityExtraction/DataImporter';
 const GCSModal = lazy(() => import('../DataSources/GCS/GCSModal'));
@@ -82,14 +77,6 @@ const spotlightsforunauthenticated = [
       </>
     ),
   },
-  {
-    target: 'chatbtn',
-    children: (
-      <>
-        <Spotlight.Header>提问文档相关问题</Spotlight.Header>
-      </>
-    ),
-  },
 ];
 const spotlights = [
   {
@@ -136,14 +123,6 @@ const spotlights = [
       </>
     ),
   },
-  {
-    target: 'chatbtn',
-    children: (
-      <>
-        <Spotlight.Header>提问文档相关问题</Spotlight.Header>
-      </>
-    ),
-  },
 ];
 const PageLayout: React.FC = () => {
   const [openConnection, setOpenConnection] = useState<connectionState>({
@@ -154,9 +133,7 @@ const PageLayout: React.FC = () => {
   });
   const isLargeDesktop = useMediaQuery(`(min-width:1440px )`);
   const [isLeftExpanded, setIsLeftExpanded] = useState<boolean>(false);
-  const [isRightExpanded, setIsRightExpanded] = useState<boolean>(false);
   const [showChatBot, setShowChatBot] = useState<boolean>(false);
-  const [showDrawerChatbot, setShowDrawerChatbot] = useState<boolean>(true);
   const [showEnhancementDialog, toggleEnhancementDialog] = useReducer((s) => !s, false);
   const [shows3Modal, toggleS3Modal] = useReducer((s) => !s, false);
   const [showGCSModal, toggleGCSModal] = useReducer((s) => !s, false);
@@ -201,7 +178,6 @@ const PageLayout: React.FC = () => {
     setTargetOptions,
     setTypeOptions,
   } = useFileContext();
-  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth0();
 
   useEffect(() => {
@@ -232,14 +208,9 @@ const PageLayout: React.FC = () => {
   useEffect(() => {
     if (!isLargeDesktop) {
       setIsLeftExpanded(false);
-      setIsRightExpanded(false);
-      setShowDrawerChatbot(false);
-    } else {
-      setShowDrawerChatbot(true);
     }
   }, [isLargeDesktop]);
 
-  const { cancel } = useSpeechSynthesis();
   const { setActiveSpotlight } = useSpotlightContext();
   const isYoutubeOnly = useMemo(
     () => APP_SOURCES.includes('youtube') && !APP_SOURCES.includes('wiki') && !APP_SOURCES.includes('web'),
@@ -253,7 +224,6 @@ const PageLayout: React.FC = () => {
     () => APP_SOURCES.includes('web') && !APP_SOURCES.includes('youtube') && !APP_SOURCES.includes('wiki'),
     []
   );
-  const { messages, setClearHistoryData, clearHistoryData, setMessages, setIsDeleteChatLoading } = useMessageContext();
   const isFirstTimeUser = useMemo(() => localStorage.getItem('neo4j.connection') === null, []);
 
   const [combinedPatternsVal, setCombinedPatternsVal] = useState<string[]>([]);
@@ -369,46 +339,6 @@ const PageLayout: React.FC = () => {
       setIsLeftExpanded(false);
     }
   }, [isLargeDesktop]);
-  const toggleRightDrawer = useCallback(() => {
-    if (isLargeDesktop) {
-      setIsRightExpanded((prev) => !prev);
-    } else {
-      setIsRightExpanded(false);
-    }
-  }, [isLargeDesktop]);
-
-  const deleteOnClick = useCallback(async () => {
-    try {
-      setClearHistoryData(true);
-      setIsDeleteChatLoading(true);
-      cancel();
-      const response = await clearChatAPI(sessionStorage.getItem('session_id') ?? '');
-      setIsDeleteChatLoading(false);
-      if (response.data.status === 'Success') {
-        const date = new Date();
-        setMessages([
-          {
-            datetime: `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`,
-            id: 2,
-            modes: {
-              'graph+vector+fulltext': {
-                message:
-                  '欢迎使用 Neo4j 知识图谱对话。您可以就已完成处理的文档提出相关问题。',
-              },
-            },
-            user: 'chatbot',
-            currentMode: 'graph+vector+fulltext',
-          },
-        ]);
-        navigate('.', { replace: true, state: null });
-      }
-    } catch (error) {
-      setIsDeleteChatLoading(false);
-      console.log(error);
-      setClearHistoryData(false);
-    }
-  }, []);
-
   const handleApplyPatternsFromText = useCallback(
     (
       newPatterns: string[],
@@ -589,9 +519,6 @@ const PageLayout: React.FC = () => {
                 toggleLeftDrawer();
               }
             }
-            if (target === 'visualizegraphbtn' && action === 'next' && !isRightExpanded) {
-              toggleRightDrawer();
-            }
             console.log(`Action ${action} was performed in spotlight ${target}`);
           }}
         />
@@ -603,9 +530,6 @@ const PageLayout: React.FC = () => {
               if (!isLeftExpanded) {
                 toggleLeftDrawer();
               }
-            }
-            if (target === 'visualizegraphbtn' && action === 'next' && !isRightExpanded) {
-              toggleRightDrawer();
             }
             console.log(`Action ${action} was performed in spotlight ${target}`);
           }}
@@ -679,11 +603,7 @@ const PageLayout: React.FC = () => {
         onApply={handleImporterApply}
       ></DataImporterSchemaDialog>
       {isLargeDesktop ? (
-        <div
-          className={`layout-wrapper ${!isLeftExpanded ? 'drawerdropzoneclosed' : ''} ${
-            !isRightExpanded ? 'drawerchatbotclosed' : ''
-          } ${!isRightExpanded && !isLeftExpanded ? 'drawerclosed' : ''}`}
-        >
+        <div className={`layout-wrapper workbench-layout ${!isLeftExpanded ? 'drawerdropzoneclosed' : ''}`}>
           <SideNav
             toggles3Modal={toggleS3Modal}
             toggleGCSModal={toggleGCSModal}
@@ -722,28 +642,14 @@ const PageLayout: React.FC = () => {
             combinedRels={combinedRelsVal}
             setCombinedRels={setCombinedRelsVal}
           />
-          {isRightExpanded && (
-            <DrawerChatbot
-              messages={messages}
-              isExpanded={isRightExpanded}
-              clearHistoryData={clearHistoryData}
-              connectionStatus={connectionStatus}
-            />
-          )}
           <SideNav
-            messages={messages}
-            isExpanded={isRightExpanded}
-            position='right'
-            toggleDrawer={toggleRightDrawer}
-            deleteOnClick={deleteOnClick}
-            showDrawerChatbot={showDrawerChatbot}
-            setShowDrawerChatbot={setShowDrawerChatbot}
-            setIsRightExpanded={setIsRightExpanded}
-            clearHistoryData={clearHistoryData}
-            toggleGCSModal={toggleGCSModal}
             toggles3Modal={toggleS3Modal}
+            toggleGCSModal={toggleGCSModal}
             toggleGenericModal={toggleGenericModal}
-            setIsleftExpanded={setIsLeftExpanded}
+            isExpanded={false}
+            position='right'
+            toggleDrawer={() => undefined}
+            showChatControls={false}
           />
         </div>
       ) : (
@@ -768,7 +674,7 @@ const PageLayout: React.FC = () => {
               closeHandler={toggleGenericModal}
             />
           </Suspense>
-          <div className='layout-wrapper drawerclosed'>
+          <div className='layout-wrapper workbench-layout drawerdropzoneclosed'>
             <SideNav
               toggles3Modal={toggleS3Modal}
               toggleGCSModal={toggleGCSModal}
@@ -797,28 +703,14 @@ const PageLayout: React.FC = () => {
               combinedRels={combinedRelsVal}
               setCombinedRels={setCombinedRelsVal}
             />
-            {isRightExpanded && (
-              <DrawerChatbot
-                messages={messages}
-                isExpanded={isRightExpanded}
-                clearHistoryData={clearHistoryData}
-                connectionStatus={connectionStatus}
-              />
-            )}
             <SideNav
-              messages={messages}
-              isExpanded={isRightExpanded}
-              position='right'
-              toggleDrawer={toggleRightDrawer}
-              deleteOnClick={deleteOnClick}
-              showDrawerChatbot={showDrawerChatbot}
-              setShowDrawerChatbot={setShowDrawerChatbot}
-              setIsRightExpanded={setIsRightExpanded}
-              clearHistoryData={clearHistoryData}
-              toggleGCSModal={toggleGCSModal}
               toggles3Modal={toggleS3Modal}
+              toggleGCSModal={toggleGCSModal}
               toggleGenericModal={toggleGenericModal}
-              setIsleftExpanded={setIsLeftExpanded}
+              isExpanded={false}
+              position='right'
+              toggleDrawer={() => undefined}
+              showChatControls={false}
             />
           </div>
         </>

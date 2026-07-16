@@ -20,8 +20,11 @@ import re
 import time
 from pathlib import Path
 import boto3
+from dotenv import load_dotenv
 from langchain_community.embeddings import BedrockEmbeddings
 from langchain_core.callbacks import BaseCallbackHandler
+
+load_dotenv(dotenv_path=Path(__file__).resolve().parents[2] / ".env", override=False)
 
 
 # --- Embedding Model Helpers ---

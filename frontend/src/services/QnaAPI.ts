@@ -14,7 +14,7 @@ export const chatBotAPI = async (
     formData.append('session_id', session_id);
     formData.append('model', model);
     formData.append('mode', mode);
-    formData.append('document_names', JSON.stringify(document_names));
+    formData.append('document_names', JSON.stringify(document_names ?? []));
     const embeddingProvider = getEmbeddingProvider();
     const embeddingModel = getEmbeddingModel();
     formData.append('embedding_provider', embeddingProvider);

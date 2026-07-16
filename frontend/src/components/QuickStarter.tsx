@@ -1,10 +1,9 @@
-import Header from './Layout/Header';
 import React from 'react';
-import PageLayout from './Layout/PageLayout';
 import { FileContextProvider } from '../context/UsersFiles';
 import UserCredentialsWrapper from '../context/UserCredentials';
 import AlertContextWrapper from '../context/Alert';
 import { MessageContextWrapper } from '../context/UserMessages';
+import MainChatPage from './MainChatPage';
 
 const QuickStarter: React.FunctionComponent = () => {
   return (
@@ -12,8 +11,7 @@ const QuickStarter: React.FunctionComponent = () => {
       <FileContextProvider>
         <MessageContextWrapper>
           <AlertContextWrapper>
-            <Header />
-            <PageLayout />
+            <MainChatPage />
           </AlertContextWrapper>
         </MessageContextWrapper>
       </FileContextProvider>

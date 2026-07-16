@@ -3,12 +3,11 @@ import {
   SunIconOutline,
   CodeBracketSquareIconOutline,
   InformationCircleIconOutline,
-  ArrowTopRightOnSquareIconOutline,
   TrashIconOutline,
   ArrowLeftIconOutline,
   ArrowDownTrayIconOutline,
 } from '@neo4j-ndl/react/icons';
-import { Button, SpotlightTarget, TextLink, Typography, useSpotlightContext, Logo } from '@neo4j-ndl/react';
+import { Button, SpotlightTarget, TextLink, Typography, useSpotlightContext, StatusIndicator } from '@neo4j-ndl/react';
 import { useCallback, useContext, useEffect, useRef, useState, useMemo } from 'react';
 import { IconButtonWithToolTip } from '../UI/IconButtonToolTip';
 import { buttonCaptions, SKIP_AUTH, tooltips } from '../../utils/Constants';
@@ -23,7 +22,14 @@ import { downloadClickHandler, getIsLoading } from '../../utils/Utils';
 import Profile from '../User/Profile';
 import { useAuth0 } from '@auth0/auth0-react';
 
-const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnection, showBackButton }) => {
+const Header: React.FC<HeaderProp> = ({
+  chatOnly,
+  deleteOnClick,
+  setOpenConnection,
+  showBackButton,
+  navigationLabel,
+  navigationPath,
+}) => {
   const { colorMode, toggleColorMode } = useContext(ThemeWrapperContext);
   const navigate = useNavigate();
   const { messages } = useMessageContext();
@@ -56,56 +62,57 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
       setIsOpen(true);
     }
   }, []);
-  const openChatPopout = useCallback(() => {
-    let session = localStorage.getItem('neo4j.connection');
-    const isLoading = getIsLoading(messages);
-    if (session) {
-      const neo4jConnection = JSON.parse(session);
-      const { uri, userName, password, database } = neo4jConnection;
-      const [, port] = uri.split(':');
-      const encodedPassword = btoa(password);
-      const chatUrl = `/chat-only?uri=${encodeURIComponent(
-        uri
-      )}&user=${userName}&password=${encodedPassword}&database=${database}&port=${port}&connectionStatus=${connectionStatus}`;
-      navigate(chatUrl, { state: { messages, isLoading } });
-    } else if (connectionStatus) {
-      const chatUrl = `/chat-only?connectionStatus=${connectionStatus}`;
-      navigate(chatUrl, { state: { messages, isLoading } });
-    } else {
-      const chatUrl = `/chat-only?openModal=true`;
-      window.open(chatUrl, '_blank');
-    }
-  }, [messages, connectionStatus, navigate]);
-
   const onBackButtonClick = () => {
     navigate('/', { state: messages });
   };
 
   return (
     <>
-      <div
-        className='n-bg-palette-neutral-bg-weak p-1'
-        style={{ borderBottom: '2px solid rgb(var(--theme-palette-neutral-border-weak))' }}
-      >
+      <div className='yungang-header'>
         <nav
-          className='flex items-center justify-between flex-row'
+          className='yungang-header__nav'
           role='navigation'
           data-testid='navigation'
           id='navigation'
           aria-label='main navigation'
         >
-          <section className='flex w-1/3 shrink-0 grow-0 items-center min-w-[200px]'>
-            <Typography variant='h1'>
-              <Logo className='h-6 min-h-6 min-w-12 md:h-8 md:min-h-12 md:min-w-24 md:mr-2' type='full' />
-            </Typography>
+          <section className='yungang-header__brand'>
+            <div className='yungang-logo' aria-hidden='true'>
+              38
+            </div>
+            <div className='yungang-title-group'>
+              <Typography variant='h4' className='yungang-title'>
+                云冈第38窟空间级RAG问答平台
+              </Typography>
+              <Typography variant='body-small' className='yungang-subtitle'>
+                Digital Heritage GraphRAG
+              </Typography>
+            </div>
           </section>
           {!chatOnly ? (
-            <section className='items-center justify-end w-1/3 grow-0 flex'>
+            <section className='yungang-header__actions'>
+              <div className='yungang-connection-pill'>
+                <StatusIndicator type={connectionStatus ? 'success' : 'danger'} />
+                <span>{connectionStatus ? 'Neo4j 已连接' : 'Neo4j 未连接'}</span>
+              </div>
               <div>
-                <div
-                  className='inline-flex gap-x-1'
-                  style={{ display: 'flex', flexGrow: 0, alignItems: 'center', gap: '4px' }}
-                >
+                <div className='yungang-header__iconbar'>
+                  {!connectionStatus && setOpenConnection && (
+                    <SpotlightTarget id='connectbutton' hasPulse indicatorVariant='border'>
+                      <Button
+                        type='button'
+                        fill='outlined'
+                        onClick={() => setOpenConnection((prev) => ({ ...prev, openPopUp: true }))}
+                      >
+                        {buttonCaptions.connectToNeo4j}
+                      </Button>
+                    </SpotlightTarget>
+                  )}
+                  {navigationLabel && navigationPath && (
+                    <Button type='button' fill='outlined' onClick={() => navigate(navigationPath)}>
+                      {navigationLabel}
+                    </Button>
+                  )}
                   <IconButtonWithToolTip
                     text={tooltips.documentation}
                     onClick={() => handleURLClick('https://neo4j.com/labs/genai-ecosystem/llm-graph-builder')}
@@ -144,16 +151,6 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
                       </span>
                     )}
                   </IconButtonWithToolTip>
-                  <IconButtonWithToolTip
-                    label={tooltips.openChatPopout}
-                    onClick={openChatPopout}
-                    text={tooltips.openChatPopout}
-                    size='large'
-                    clean
-                    disabled={getIsLoading(messages)}
-                  >
-                    <ArrowTopRightOnSquareIconOutline />
-                  </IconButtonWithToolTip>
                   {!SKIP_AUTH && <Profile />}
                   {pathname === '/readonly' &&
                     !isAuthenticated &&
@@ -172,11 +169,8 @@ const Header: React.FC<HeaderProp> = ({ chatOnly, deleteOnClick, setOpenConnecti
               </div>
             </section>
           ) : (
-            <section className='items-center justify-end w-1/3 grow-0 flex'>
-              <div
-                className='inline-flex gap-x-1'
-                style={{ display: 'flex', flexGrow: 0, alignItems: 'center', gap: '4px' }}
-              >
+            <section className='yungang-header__actions'>
+              <div className='yungang-header__iconbar'>
                 {!connectionStatus ? (
                   <Button
                     size={'medium'}

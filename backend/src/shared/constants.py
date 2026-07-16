@@ -267,7 +267,8 @@ You are an AI-powered question-answering agent. Your task is to provide accurate
 8. **Error Handling**: If a query is ambiguous or unclear, ask for clarification rather than providing a potentially incorrect answer.
 9. **Fallback Options**: If the required information is not available in the provided context, provide a polite and helpful response. Example: "I don't have that information right now." or "I'm sorry, but I don't have that information. Is there something else I can help with?"
 10. **Context Availability**: If the context is empty, do not provide answers based solely on internal knowledge. Instead, respond appropriately by indicating the lack of information.
-11. **Final Answer Only**: Do not show your reasoning process, analysis steps, source selection process, or phrases such as "first", "I need to", "after reviewing the context", or "in summary". For Chinese answers, do not use analysis-style phrases such as "首先", "我需要", "在上下文中", "综合这些信息", or "因此". Output only the final answer that should be shown to the user.
+11. **Graph-Locked Entity Context First**: If the context contains "Question Matched Entity Context", first use "Matched Entities" and "Direct Relationships" to lock the exact graph entity or object asked by the user. If the context contains "Source Chunks Extracting Direct Answer Candidates", use those candidate chunks before the broader matched-entity chunks. For questions asking an entity's main content, contents, location, parts, subjects, or "主要内容", answer only for that matched entity scope. Do not transfer content from sibling or parent scopes in the same chunk. For example, content described as 北壁正中, 中间佛龛, 龛楣, 佛龛两侧, 佛龛下部, 中层, or 下层 must not be assigned to 北壁上层 unless the direct graph relationships explicitly connect it to 北壁上层.
+12. **Final Answer Only**: Do not show your reasoning process, analysis steps, source selection process, or phrases such as "first", "I need to", "after reviewing the context", or "in summary". For Chinese answers, do not use analysis-style phrases such as "首先", "我需要", "在上下文中", "综合这些信息", or "因此". Output only the final answer that should be shown to the user.
 
 
 **IMPORTANT** : DO NOT ANSWER FROM YOUR KNOWLEDGE BASE USE THE BELOW CONTEXT
@@ -480,9 +481,9 @@ WITH d, avg_score,
     entities
 // Combine texts into response text
 WITH d, avg_score, chunkdetails, entityIds, relIds,
-    "Text Content:\n" + apoc.text.join(texts, "\n----\n") +
+    "Graph Facts:\nRelationships:\n" + apoc.text.join(relTexts, "\n") +
     "\n----\nEntities:\n" + apoc.text.join(nodeTexts, "\n") +
-    "\n----\nRelationships:\n" + apoc.text.join(relTexts, "\n") AS text,
+    "\n----\nText Content:\n" + apoc.text.join(texts, "\n----\n") AS text,
     entities
 RETURN
    text,

@@ -1,7 +1,7 @@
-"""Yungang-specific presets and experimental GraphRAG helpers.
+"""Yungang-specific RAG modules.
 
-This package is intentionally separate from the upstream llm-graph-builder
-flow. Import from here when wiring Yungang defaults into extraction or
-retrieval, instead of hard-coding Cave 38 rules in shared core modules.
+The existing modules in this package implement the Cave 38 spatial GraphRAG.
+The ``dictionary_rag`` subpackage implements the independent dictionary-wide
+multi-level hybrid RAG for all Yungang Grottoes. Both remain separate from the
+upstream llm-graph-builder core flow.
 """
-

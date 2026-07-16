@@ -14,8 +14,28 @@ from .schema import allowed_node_labels, allowed_relationship_types
 YUNGANG_NODE_LABELS = set(allowed_node_labels())
 YUNGANG_RELATION_TYPES = set(allowed_relationship_types())
 
-ARCHITECTURAL_ANCHOR_TERMS = ("窟门", "门楣", "龛楣", "藻井", "柱", "梁", "斗拱", "宝帐")
-WALL_SUBREGION_TERMS = ("上部", "中部", "下部", "左侧", "右侧", "东侧", "西侧", "南侧", "北侧")
+SPATIAL_COMPONENT_TERMS = ("窟门", "门楣", "龛楣", "龛柱", "龛顶", "龛外", "藻井", "柱", "梁", "斗拱", "宝帐")
+WALL_SUBREGION_TERMS = (
+    "上层",
+    "中层",
+    "下层",
+    "上部",
+    "中部",
+    "下部",
+    "龛下部",
+    "左侧",
+    "右侧",
+    "东侧",
+    "西侧",
+    "南侧",
+    "北侧",
+    "正中",
+    "中央",
+    "两侧",
+    "两端",
+    "中心",
+    "四周",
+)
 
 
 TYPE_ALIASES = {
@@ -30,61 +50,83 @@ TYPE_ALIASES = {
     "ceiling": "窟顶",
     "窟顶": "窟顶",
     "顶壁": "窟顶",
+    "region": "区域层级",
+    "layer": "区域层级",
+    "spatial_region": "区域层级",
+    "区域": "区域层级",
+    "区域层级": "区域层级",
+    "层级": "区域层级",
+    "局部区域": "区域层级",
     "niche": "佛龛",
     "龛": "佛龛",
     "佛龛": "佛龛",
-    "architecture": "建筑构件",
-    "architectural_element": "建筑构件",
-    "ornament": "建筑构件",
-    "decoration": "建筑构件",
-    "pattern": "建筑构件",
-    "motif": "建筑构件",
-    "feature": "建筑构件",
-    "characteristic": "建筑构件",
-    "建筑构件": "建筑构件",
-    "构件": "建筑构件",
-    "装饰": "建筑构件",
-    "纹样": "建筑构件",
-    "statue": "佛像",
-    "figure": "佛像",
-    "buddha": "佛像",
-    "bodhisattva": "佛像",
-    "造像": "佛像",
-    "佛像": "佛像",
-    "佛": "佛像",
-    "菩萨": "佛像",
-    "attendant": "神仙胁侍",
-    "deity_attendant": "神仙胁侍",
-    "飞天": "神仙胁侍",
-    "神仙胁侍": "神仙胁侍",
-    "胁侍": "神仙胁侍",
-    "天王": "神仙胁侍",
-    "护法": "神仙胁侍",
-    "donor": "世俗人物",
-    "secular_figure": "世俗人物",
-    "供养人": "世俗人物",
-    "世俗人物": "世俗人物",
-    "乐人": "世俗人物",
+    "佛传龛": "佛龛",
+    "圆拱龛": "佛龛",
+    "盝形龛": "佛龛",
+    "屋形龛": "佛龛",
+    "圆拱华绳龛": "佛龛",
+    "天幕龛": "佛龛",
+    "architecture": "区域层级",
+    "architectural_element": "区域层级",
+    "ornament": "区域层级",
+    "decoration": "区域层级",
+    "pattern": "区域层级",
+    "motif": "区域层级",
+    "feature": "区域层级",
+    "characteristic": "区域层级",
+    "建筑构件": "区域层级",
+    "构件": "区域层级",
+    "装饰": "区域层级",
+    "纹样": "区域层级",
+    "imageobject": "造像对象",
+    "image_object": "造像对象",
+    "statue": "造像对象",
+    "figure": "造像对象",
+    "buddha": "造像对象",
+    "bodhisattva": "造像对象",
+    "造像": "造像对象",
+    "造像对象": "造像对象",
+    "佛像": "造像对象",
+    "佛": "造像对象",
+    "菩萨": "造像对象",
+    "attendant": "造像对象",
+    "deity_attendant": "造像对象",
+    "飞天": "造像对象",
+    "神仙胁侍": "造像对象",
+    "胁侍": "造像对象",
+    "天王": "造像对象",
+    "护法": "造像对象",
+    "donor": "造像对象",
+    "secular_figure": "造像对象",
+    "供养人": "造像对象",
+    "世俗人物": "造像对象",
+    "乐人": "造像对象",
     "instrument": "乐器",
     "乐器": "乐器",
-    "story": "佛教题材",
-    "theme": "佛教题材",
-    "subject": "佛教题材",
-    "佛教题材": "佛教题材",
-    "题材": "佛教题材",
-    "narrative": "因缘故事",
-    "因缘故事": "因缘故事",
-    "本生故事": "因缘故事",
+    "themestory": "题材故事",
+    "theme_story": "题材故事",
+    "story": "题材故事",
+    "theme": "题材故事",
+    "subject": "题材故事",
+    "佛教题材": "题材故事",
+    "题材": "题材故事",
+    "题材故事": "题材故事",
+    "narrative": "题材故事",
+    "因缘故事": "题材故事",
+    "本生故事": "题材故事",
     "历史人物": "历史人物",
     "historical_figure": "历史人物",
     "时代": "时代",
     "period": "时代",
     "dynasty": "时代",
-    "佛经文献": "佛经文献",
-    "evidence": "佛经文献",
-    "source": "佛经文献",
-    "scripture": "佛经文献",
-    "文献证据": "佛经文献",
+    "textsource": "文献来源",
+    "text_source": "文献来源",
+    "佛经文献": "文献来源",
+    "evidence": "文献来源",
+    "source": "文献来源",
+    "scripture": "文献来源",
+    "文献证据": "文献来源",
+    "文献来源": "文献来源",
 }
 
 
@@ -92,33 +134,40 @@ RELATION_ALIASES = {
     "belongs_to": "属于",
     "is_part_of": "属于",
     "属于": "属于",
-    "contains": "雕刻有",
-    "has_part": "雕刻有",
-    "has_niche": "雕刻有",
-    "has_statue": "雕刻有",
-    "includes": "雕刻有",
-    "包含": "雕刻有",
-    "包括": "雕刻有",
+    "contains": "包含",
+    "has_part": "包含",
+    "has_niche": "包含",
+    "includes": "包含",
+    "包含": "包含",
+    "包括": "包含",
     "carved_with": "雕刻有",
     "has_carving": "雕刻有",
+    "has_statue": "雕刻有",
     "雕刻有": "雕刻有",
-    "located_on_wall": "位于壁面",
-    "located_in": "位于壁面",
-    "is_located_in": "位于壁面",
-    "位于": "位于壁面",
-    "位于壁面": "位于壁面",
-    "has_layer": "位于层级",
-    "located_at_level": "位于层级",
-    "位于层级": "位于层级",
-    "spatial_relation": "左右相邻",
-    "adjacent_to": "左右相邻",
-    "左右相邻": "左右相邻",
+    "located_on_wall": "位于",
+    "located_in": "位于",
+    "is_located_in": "位于",
+    "位于": "位于",
+    "位于壁面": "位于",
+    "has_layer": "位于",
+    "located_at_level": "位于",
+    "位于层级": "位于",
+    "spatial_relation": "相邻",
+    "adjacent_to": "相邻",
+    "左右相邻": "相邻",
+    "相邻": "相邻",
+    "symmetric_with": "对称",
+    "对称": "对称",
+    "两侧对称": "对称",
     "depicts": "表现题材",
     "represents": "表现题材",
     "shows": "表现题材",
     "表现": "表现题材",
     "描绘": "表现题材",
     "表现题材": "表现题材",
+    "has_role_object": "题材包含对象",
+    "theme_contains": "题材包含对象",
+    "题材包含对象": "题材包含对象",
     "holds": "手持",
     "手持": "手持",
     "accompanies": "伴奏",
@@ -136,6 +185,7 @@ RELATION_ALIASES = {
     "based_on": "依据文献",
     "supported_by": "依据文献",
     "依据文献": "依据文献",
+    "evidenced_by": "依据文献",
 }
 
 
@@ -156,7 +206,7 @@ def is_yungang_preset_nodes(allowed_nodes: str | Iterable[str] | None) -> bool:
         labels = {item.strip() for item in allowed_nodes.split(",") if item.strip()}
     else:
         labels = {str(item).strip() for item in allowed_nodes if str(item).strip()}
-    return {"洞窟", "壁面", "佛龛", "佛像", "佛教题材"}.issubset(labels)
+    return {"洞窟", "壁面", "区域层级", "佛龛", "造像对象", "题材故事"}.issubset(labels)
 
 
 def normalize_yungang_graph_documents(graph_documents: list[GraphDocument]) -> list[GraphDocument]:
@@ -240,12 +290,54 @@ def normalize_yungang_graph_documents(graph_documents: list[GraphDocument]) -> l
     return graph_documents
 
 
+# Patterns that should NEVER be classified as 文献来源, regardless of what the LLM says.
+# These are checked after type normalization to catch LLM misclassifications.
+_NON_TEXT_SOURCE_PATTERNS = (
+    r"^图\s*\d+$",                          # 图1, 图2, 图 2 — figure captions
+    r"云冈石窟群",                            # physical cave complex, not a text
+    r"^西部窟群",                             # western cave cluster
+    r"^第?\d+窟(_(北|南|东|西)壁)?$",         # standalone cave/wall ids: 第38窟, 第38窟_北壁
+    r"^第?\d+窟_(窟顶)$",                     # 第38窟_窟顶
+)
+
+def _validate_and_fix_node_type(node_id: str, node_type: str) -> str | None:
+    """Reject or fix node types that are clearly wrong for the given entity name.
+
+    Only acts on names that match explicit blacklist patterns — does NOT
+    apply a general "does this look like a text source?" heuristic, because
+    titles like "第38窟的形制与雕刻艺术" don't contain obvious keywords.
+    """
+    if node_type == "文献来源":
+        for pattern in _NON_TEXT_SOURCE_PATTERNS:
+            if re.search(pattern, node_id):
+                # Try to infer correct type instead. If nothing fits, drop the entity.
+                inferred = infer_node_type_from_id(node_id)
+                if inferred and inferred in YUNGANG_NODE_LABELS:
+                    logging.info(
+                        "Yungang type guard: '%s' was labeled 文献来源 but matches "
+                        "non-text-source pattern '%s'; reclassifying to '%s'.",
+                        node_id, pattern, inferred,
+                    )
+                    return inferred
+                logging.info(
+                    "Yungang type guard: '%s' was labeled 文献来源 but matches "
+                    "non-text-source pattern '%s'; dropping entity.",
+                    node_id, pattern,
+                )
+                return None
+    return node_type
+
+
 def normalize_node(node: Node) -> tuple[str, str] | None:
     node_id = normalize_entity_id(str(node.id).strip() if node.id is not None else "")
     node_type = normalize_node_type(str(node.type).strip() if node.type is not None else "", node_id)
     if not node_id or not node_type or node_type not in YUNGANG_NODE_LABELS:
         return None
-    return node_id, node_type
+    # Guard against known LLM type misclassifications
+    corrected_type = _validate_and_fix_node_type(node_id, node_type)
+    if corrected_type is None or corrected_type not in YUNGANG_NODE_LABELS:
+        return None
+    return node_id, corrected_type
 
 
 def normalize_entity_id(value: str) -> str:
@@ -265,10 +357,10 @@ def normalize_entity_id(value: str) -> str:
     for wall_name, canonical in WALL_CANONICAL_IDS.items():
         if text == wall_name or text in {f"第38窟{wall_name}", f"第38窟_{wall_name}"}:
             return canonical
-        if wall_name in text and any(term in text for term in WALL_SUBREGION_TERMS):
-            suffix_terms = [term for term in WALL_SUBREGION_TERMS if term in text]
-            suffix = "_".join(suffix_terms)
-            return f"{canonical}_{suffix}"
+        if text.startswith(f"第38窟{wall_name}") and text != f"第38窟{wall_name}":
+            return text.replace(f"第38窟{wall_name}", wall_name, 1)
+        if text.startswith(f"第38窟_{wall_name}") and text != f"第38窟_{wall_name}":
+            return text.replace(f"第38窟_{wall_name}", wall_name, 1).replace(f"{wall_name}_", wall_name, 1)
 
     return text
 
@@ -282,36 +374,69 @@ def normalize_node_type(node_type: str, node_id: str) -> str:
 
 
 def infer_node_type_from_id(node_id: str) -> str | None:
+    explicit_story_terms = ("故事", "题材")
+    story_terms = ("因缘", "本生", "佛本行", "降魔", "成道", "出家", "投胎", "净土", "说法")
+    figure_terms = (
+        "佛",
+        "释迦",
+        "多宝",
+        "菩萨",
+        "力士",
+        "主尊",
+        "主像",
+        "造像",
+        "供养像",
+        "坐佛",
+        "立佛",
+        "倚坐佛",
+        "小坐佛",
+        "弟子",
+        "童子",
+        "供养人",
+        "飞天",
+        "胁侍",
+        "天王",
+        "护法",
+        "伎乐",
+        "乐神",
+        "侍从",
+        "僮仆",
+        "天人",
+        "化生",
+        "舞人",
+        "舞人像",
+        "太子",
+        "须跋陀罗",
+        "龙",
+    )
     if node_id == "第38窟":
         return "洞窟"
     if node_id == "第38窟_窟顶":
         return "窟顶"
     if node_id in WALL_CANONICAL_IDS.values():
         return "壁面"
-    if any(wall_id in node_id for wall_id in WALL_CANONICAL_IDS.values()) and any(
-        term in node_id for term in WALL_SUBREGION_TERMS
-    ):
-        return "壁面"
-    if any(term in node_id for term in ARCHITECTURAL_ANCHOR_TERMS + ("华绳", "纹", "莲花", "音乐树")):
-        return "建筑构件"
-    if "龛" in node_id:
+    if any(term in node_id for term in explicit_story_terms):
+        return "题材故事"
+    if "龛" in node_id and not any(term in node_id for term in SPATIAL_COMPONENT_TERMS):
         return "佛龛"
-    if any(term in node_id for term in ("因缘", "本生")):
-        return "因缘故事"
-    if any(term in node_id for term in ("佛本行", "涅槃", "降魔", "成道", "出家", "投胎", "故事", "题材", "净土", "说法")):
-        return "佛教题材"
+    if any(term in node_id for term in figure_terms):
+        return "造像对象"
+    if any(term in node_id for term in story_terms):
+        return "题材故事"
     if any(term in node_id for term in ("琵琶", "箜篌", "鼓", "笛", "乐器")):
         return "乐器"
-    if any(term in node_id for term in ("飞天", "胁侍", "天王", "护法", "伎乐天")):
-        return "神仙胁侍"
-    if any(term in node_id for term in ("供养人", "乐人", "工匠")):
-        return "世俗人物"
-    if any(term in node_id for term in ("佛", "菩萨", "力士", "主尊", "弟子")):
-        return "佛像"
+    if any(wall_name in node_id for wall_name in WALL_CANONICAL_IDS) and any(
+        term in node_id for term in WALL_SUBREGION_TERMS
+    ):
+        return "区域层级"
+    if any(term in node_id for term in ("中心莲花区", "四周方格", "天人区", "龛下部", "下部", "上部", "中部")):
+        return "区域层级"
+    if any(term in node_id for term in SPATIAL_COMPONENT_TERMS):
+        return "区域层级"
     if any(term in node_id for term in ("北魏", "太和", "和平", "5世纪", "时代", "时期")):
         return "时代"
     if any(term in node_id for term in ("经", "佛典", "文献", "法华", "佛本行集")):
-        return "佛经文献"
+        return "文献来源"
     return None
 
 
@@ -359,9 +484,11 @@ def _infer_cave_anchor_relationships(
     }
     inferred_relationships = []
     for node in list(node_lookup.values()):
-        if node.type != "建筑构件":
+        if node.id == cave.id and node.type == cave.type:
             continue
-        if not _is_cave_level_architectural_component(str(node.id), source_text):
+        if node.type not in {"壁面", "窟顶", "区域层级"}:
+            continue
+        if node.type == "区域层级" and not _is_cave_level_region(str(node.id), source_text):
             continue
         key = (node.id, node.type, "属于", cave.id, cave.type)
         if key in existing:
@@ -373,7 +500,7 @@ def _infer_cave_anchor_relationships(
                 type="属于",
                 properties={
                     "inferred_by": "yungang_cave_anchor",
-                    "reason": "当前 chunk 描述第38窟洞窟形制，建筑构件需锚定到第38窟主空间。",
+                    "reason": "当前 chunk 描述第38窟空间，壁面、窟顶或洞窟级局部区域需锚定到第38窟主空间。",
                 },
             )
         )
@@ -393,7 +520,6 @@ def _infer_wall_subregion_anchor_relationships(
     if not _has_cave38_context(source_text, node_lookup):
         return []
 
-    cave = _ensure_node(node_lookup, "第38窟", "洞窟")
     existing = {
         (rel.source.id, rel.source.type, rel.type, rel.target.id, rel.target.type)
         for rel in relationships
@@ -401,31 +527,94 @@ def _infer_wall_subregion_anchor_relationships(
     inferred_relationships = []
 
     for node in list(node_lookup.values()):
-        parent_wall_id = _parent_wall_for_subregion(str(node.id))
-        if node.type != "壁面" or not parent_wall_id:
+        parent = _parent_space_for_node(str(node.id), str(node.type))
+        if not parent:
+            continue
+        parent_id, parent_type = parent
+        if node.id == parent_id and node.type == parent_type:
             continue
 
-        parent_wall = _ensure_node(node_lookup, parent_wall_id, "壁面")
-        for relationship in (
+        parent_node = _ensure_node(node_lookup, parent_id, parent_type)
+        relation_type = "属于" if node.type == "区域层级" else "位于"
+        candidates = [
             Relationship(
                 source=node,
-                target=parent_wall,
-                type="属于",
+                target=parent_node,
+                type=relation_type,
                 properties={
-                    "inferred_by": "yungang_wall_subregion_anchor",
-                    "reason": "当前 chunk 描述壁面局部方位，局部区域需锚定到所属壁面。",
+                    "inferred_by": "yungang_space_anchor",
+                    "reason": "当前 chunk 描述壁面或窟顶局部方位，对象需锚定到所属上位空间。",
                 },
-            ),
-            Relationship(
-                source=parent_wall,
-                target=cave,
-                type="属于",
-                properties={
-                    "inferred_by": "yungang_wall_subregion_anchor",
-                    "reason": "第38窟壁面属于第38窟主空间。",
-                },
-            ),
-        ):
+            )
+        ]
+
+        if node.type in {"区域层级", "佛龛", "造像对象", "题材故事"}:
+            candidates.append(
+                Relationship(
+                    source=parent_node,
+                    target=node,
+                    type="包含",
+                    properties={
+                        "inferred_by": "yungang_space_anchor",
+                        "reason": "补充上位空间到对象的包含关系，便于 GraphRAG 从空间扩展到可截图对象。",
+                    },
+                )
+            )
+
+        cave = _ensure_node(node_lookup, "第38窟", "洞窟")
+        if parent_type in {"壁面", "窟顶"}:
+            candidates.append(
+                Relationship(
+                    source=parent_node,
+                    target=cave,
+                    type="属于",
+                    properties={
+                        "inferred_by": "yungang_space_anchor",
+                        "reason": "第38窟壁面或窟顶属于第38窟主空间。",
+                    },
+                )
+            )
+        elif parent_type == "区域层级":
+            grand_parent = _parent_space_for_node(parent_id, parent_type)
+            if grand_parent:
+                grand_parent_id, grand_parent_type = grand_parent
+                grand_parent_node = _ensure_node(node_lookup, grand_parent_id, grand_parent_type)
+                candidates.extend(
+                    [
+                        Relationship(
+                            source=parent_node,
+                            target=grand_parent_node,
+                            type="属于",
+                            properties={
+                                "inferred_by": "yungang_space_anchor",
+                                "reason": "区域层级需继续锚定到所属壁面或窟顶。",
+                            },
+                        ),
+                        Relationship(
+                            source=grand_parent_node,
+                            target=parent_node,
+                            type="包含",
+                            properties={
+                                "inferred_by": "yungang_space_anchor",
+                                "reason": "补充壁面或窟顶到区域层级的包含关系，便于从空间扩展到局部对象。",
+                            },
+                        ),
+                    ]
+                )
+                if grand_parent_type in {"壁面", "窟顶"}:
+                    candidates.append(
+                        Relationship(
+                            source=grand_parent_node,
+                            target=cave,
+                            type="属于",
+                            properties={
+                                "inferred_by": "yungang_space_anchor",
+                                "reason": "第38窟壁面或窟顶属于第38窟主空间。",
+                            },
+                        )
+                    )
+
+        for relationship in candidates:
             key = (
                 relationship.source.id,
                 relationship.source.type,
@@ -439,7 +628,7 @@ def _infer_wall_subregion_anchor_relationships(
             existing.add(key)
 
     if inferred_relationships:
-        logging.info("Yungang wall subregion anchor inference added %d relationships", len(inferred_relationships))
+        logging.info("Yungang spatial anchor inference added %d relationships", len(inferred_relationships))
     return inferred_relationships
 
 
@@ -457,7 +646,7 @@ def _infer_inscription_patron_relationships(
 
     cave = _ensure_node(node_lookup, "第38窟", "洞窟")
     dedicatee = _ensure_node(node_lookup, "吴天恩", "历史人物")
-    inscription = _ensure_node(node_lookup, "《吴氏忠伟为亡息冠军将军华□侯吴天恩造像并窟》铭记", "佛经文献")
+    inscription = _ensure_node(node_lookup, "《吴氏忠伟为亡息冠军将军华□侯吴天恩造像并窟》铭记", "文献来源")
 
     candidates = [
         Relationship(
@@ -513,17 +702,75 @@ def _infer_inscription_patron_relationships(
 
 
 def _ensure_node(node_lookup: dict[tuple[str, str], Node], node_id: str, node_type: str) -> Node:
-    node = node_lookup.get((node_id, node_type))
+    normalized_id = normalize_entity_id(node_id)
+    normalized_type = normalize_node_type(node_type, normalized_id)
+    if normalized_type not in YUNGANG_NODE_LABELS:
+        normalized_type = node_type
+    node = node_lookup.get((normalized_id, normalized_type))
     if node is None:
-        node = Node(id=node_id, type=node_type)
+        node = Node(id=normalized_id, type=normalized_type)
         node_lookup[(node.id, node.type)] = node
     return node
 
 
-def _parent_wall_for_subregion(node_id: str) -> str | None:
-    for wall_id in WALL_CANONICAL_IDS.values():
-        if node_id.startswith(f"{wall_id}_"):
-            return wall_id
+def _parent_space_for_node(node_id: str, node_type: str) -> tuple[str, str] | None:
+    if node_type == "区域层级":
+        return _parent_space_for_region(node_id)
+    if node_type in {"佛龛", "造像对象", "题材故事"}:
+        region_id = _region_anchor_from_name(node_id)
+        if region_id and region_id != node_id:
+            return region_id, "区域层级"
+        return _parent_space_for_region(node_id)
+    return None
+
+
+def _parent_space_for_region(node_id: str) -> tuple[str, str] | None:
+    for wall_name in ("北壁", "南壁", "东壁", "西壁"):
+        if node_id.startswith(wall_name):
+            return WALL_CANONICAL_IDS[wall_name], "壁面"
+    if node_id.startswith("窟顶") and node_id != "第38窟_窟顶":
+        return WALL_CANONICAL_IDS["窟顶"], "窟顶"
+    for wall_name, wall_id in WALL_CANONICAL_IDS.items():
+        if node_id.startswith(f"{wall_id}_") and node_id != wall_id:
+            parent_type = "窟顶" if wall_name in {"窟顶", "顶壁"} else "壁面"
+            return wall_id, parent_type
+    return None
+
+
+def _region_anchor_from_name(node_id: str) -> str | None:
+    for wall_name in ("北壁", "南壁", "东壁", "西壁"):
+        if not node_id.startswith(wall_name):
+            continue
+        rest = node_id[len(wall_name) :]
+        side = ""
+        for side_term in ("东侧", "西侧", "南侧", "北侧", "左侧", "右侧", "正中", "中央", "两侧", "两端"):
+            if rest.startswith(side_term):
+                side = side_term
+                rest = rest[len(side_term) :]
+                break
+        for level_term in ("龛下部", "上层", "中层", "下层", "上部", "中部", "下部"):
+            if rest.startswith(level_term):
+                return f"{wall_name}{side}{level_term}"
+        if side:
+            return f"{wall_name}{side}"
+
+    if node_id.startswith("窟顶"):
+        rest = node_id[len("窟顶") :]
+        for region_term in (
+            "中心莲花区",
+            "四周方格伎乐区",
+            "四周方格区",
+            "东侧天人区",
+            "西侧天人区",
+            "中心",
+            "正中",
+            "四周",
+            "东侧",
+            "西侧",
+        ):
+            region_id = f"窟顶{region_term}"
+            if rest.startswith(region_term) and node_id != region_id:
+                return region_id
     return None
 
 
@@ -532,13 +779,17 @@ def _has_cave38_context(source_text: str, node_lookup: dict[tuple[str, str], Nod
         return True
     if any(str(node_id).startswith("第38窟_") for node_id, _ in node_lookup):
         return True
+    if any(str(node_id).startswith(("北壁", "南壁", "东壁", "西壁", "窟顶")) for node_id, _ in node_lookup):
+        return True
     return bool(re.search(r"(云冈)?第?\s*38\s*窟|第三十八窟|三十八窟|该窟|造像并窟", source_text or ""))
 
 
-def _is_cave_level_architectural_component(node_id: str, source_text: str) -> bool:
+def _is_cave_level_region(node_id: str, source_text: str) -> bool:
+    if _parent_space_for_region(node_id):
+        return False
     if node_id.startswith("第38窟_"):
         return True
-    if any(term in node_id for term in ARCHITECTURAL_ANCHOR_TERMS):
+    if any(term in node_id for term in SPATIAL_COMPONENT_TERMS):
         return True
     if node_id and node_id in source_text and any(term in node_id for term in ("门", "楣", "藻井", "柱", "梁")):
         return True

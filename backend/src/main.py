@@ -49,6 +49,8 @@ from src.shared.llm_graph_builder_exception import LLMGraphBuilderException
 from src.shared.schema_extraction import schema_extraction_from_text
 from yungang.normalization import is_yungang_preset_nodes, normalize_yungang_graph_documents
 from yungang.relation_verification import verify_yungang_graph_documents
+from yungang.image_paths import attach_north_wall_image_paths
+from yungang.graph_cleanup import cleanup_yungang_spatial_relationships
 
 from langchain_community.document_loaders import WebBaseLoader
 
@@ -638,6 +640,31 @@ async def processing_source(credentials, params, pages, merged_file_path=None, i
       obj_source_node.status = job_status
       if job_status == "Completed":
         obj_source_node.error_message = ""
+        if is_yungang_preset_nodes(params.allowedNodes):
+          try:
+            spatial_cleanup_result = cleanup_yungang_spatial_relationships(graph)
+            logging.info(
+              "Yungang spatial relationship cleanup completed: %s",
+              spatial_cleanup_result,
+            )
+          except Exception as spatial_cleanup_err:
+            logging.warning(
+              "Yungang spatial relationship cleanup failed; extraction result is kept unchanged: %s",
+              spatial_cleanup_err,
+              exc_info=True,
+            )
+          try:
+            attached_image_nodes = attach_north_wall_image_paths(graph)
+            logging.info(
+              "Yungang image path post-processing completed: attached_image_nodes=%s",
+              attached_image_nodes,
+            )
+          except Exception as image_path_err:
+            logging.warning(
+              "Yungang image path post-processing failed; extraction result is kept unchanged: %s",
+              image_path_err,
+              exc_info=True,
+            )
       obj_source_node.processing_time = processed_time
       obj_source_node.token_usage = tokens_per_file
 

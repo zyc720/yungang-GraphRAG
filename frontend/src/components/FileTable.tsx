@@ -125,9 +125,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
               onChange={table.getToggleAllPageRowsSelectedHandler()}
               isDisabled={processingcheck}
               htmlAttributes={{
-                title: processingcheck
-                  ? '文件仍在处理中，请单独选择复选框进行删除'
-                  : '选择当前页所有行进行删除',
+                title: processingcheck ? '文件仍在处理中，请单独选择复选框进行删除' : '选择当前页所有行进行删除',
               }}
             />
           );
@@ -1127,7 +1125,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
             }}
             isLoading={isLoading}
             rootProps={{
-              className: `absolute h-[67%] left-10 filetable ${!islargeDesktop ? 'top-[17%]' : 'top-[14%]'}`,
+              className: `filetable yungang-file-grid ${!islargeDesktop ? 'yungang-file-grid--compact' : ''}`,
             }}
             components={{
               Body: () => (
@@ -1170,9 +1168,7 @@ const FileTable: ForwardRefRenderFunction<ChildRef, FileTableProps> = (props, re
                           >
                             <InformationCircleIconOutline className='n-size-token-5 text-palette-warning-text' />
                             <Typography variant='body-medium' className='font-semibold text-palette-warning-text'>
-                              {isCancellingQueue
-                                ? '正在取消等待队列中的文件...'
-                                : `${queueSize} 个文件在等待队列中`}
+                              {isCancellingQueue ? '正在取消等待队列中的文件...' : `${queueSize} 个文件在等待队列中`}
                             </Typography>
                             {!isReadOnlyUser && (
                               <IconButtonWithToolTip

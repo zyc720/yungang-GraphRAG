@@ -13,6 +13,7 @@ import ThemeWrapper from '../../context/ThemeWrapper';
 import { SpotlightProvider } from '@neo4j-ndl/react';
 import { envConnectionAPI } from '../../services/ConnectAPI';
 import { showErrorToast } from '../../utils/Toasts';
+import { chatModeLables } from '../../utils/Constants';
 
 const ChatContent: React.FC<ChatProps> = ({ chatMessages }) => {
   const { clearHistoryData, messages, setMessages, setClearHistoryData, setIsDeleteChatLoading, isDeleteChatLoading } =
@@ -59,8 +60,7 @@ const ChatContent: React.FC<ChatProps> = ({ chatMessages }) => {
         }
       }
     } catch (_err) {
-      const message =
-        _err instanceof Error ? _err.message : '无法连接到后端，请检查您的网络连接。';
+      const message = _err instanceof Error ? _err.message : '无法连接到后端，请检查您的网络连接。';
       showErrorToast(message);
     }
     return false;
@@ -151,13 +151,13 @@ const ChatContent: React.FC<ChatProps> = ({ chatMessages }) => {
           datetime: `${currentDateTime.toLocaleDateString()} ${currentDateTime.toLocaleTimeString()}`,
           id: 2,
           modes: {
-            'graph+vector+fulltext': {
+            [chatModeLables['graph+vector+fulltext']]: {
               message:
                 'Welcome to the Neo4j Knowledge Graph Chat. You can ask questions related to documents which have been completely processed.',
             },
           },
           user: 'chatbot',
-          currentMode: 'graph+vector+fulltext',
+          currentMode: chatModeLables['graph+vector+fulltext'],
         },
       ]);
       setClearHistoryData(false);

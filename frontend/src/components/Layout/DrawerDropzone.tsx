@@ -47,7 +47,7 @@ const DrawerDropzone: React.FC<DrawerProps> = ({
     return null;
   }
   return (
-    <div className='flex relative min-h-[calc(-58px+100vh)]'>
+    <div className='flex relative h-full min-h-0'>
       <Drawer
         isExpanded={isExpanded}
         position='left'
